@@ -8,6 +8,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.media.tv.TvContract
+import android.media.tv.TvInputManager
 import android.net.Uri
 import android.os.*
 import android.provider.Settings
@@ -30,7 +32,7 @@ class MainActivity : Activity() {
     private var all: List<App> = emptyList(); private var skinId = "standard"; private var skinNames = emptyMap<String, String>()
     private var sounds: SoundPool? = null; private var soundIds = emptyMap<String, Int>()
     private var actions: List<() -> Unit> = emptyList(); private var steps: List<((Int) -> Unit)?> = emptyList()
-    private var held = false; private var heldArrow = 0; private var lastSound = 0L; private var heldSteps = 0; private var cameFrom = 0; private var choosing: String? = null; private var resumed = false; private var page = ""
+    private var held = false; private var heldArrow = 0; private var lastSound = 0L; private var heldSteps = 0; private var cameFrom = 0; private var choosing: String? = null; private var resumed = false; private var page = ""; private var onlySkins = false; private var iconFromHome = false; private var lastButton = 0
     private var tried = "standard"; private var appsChanged = false
 
     private val packages = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = loadApps() }
@@ -58,9 +60,9 @@ class MainActivity : Activity() {
 
     override fun onStart() { super.onStart(); registerReceiver(minute, IntentFilter().apply { addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED) }); time() }
     override fun onStop() { unregisterReceiver(minute); savePosition(); super.onStop() }
-    override fun onResume() { super.onResume(); resumed = true; stage.awake = true; stage.zoomDone(); loadShows(); if (tape.visibility == View.VISIBLE) tape.onResume() }
+    override fun onResume() { super.onResume(); resumed = true; stage.without = missing(); stage.awake = true; stage.zoomDone(); loadShows(); if (tape.visibility == View.VISIBLE) tape.onResume() }
     override fun onPause() { resumed = false; stage.awake = false; main.removeCallbacks(turn); releaseArrow(); closePhone(); if (tape.visibility == View.VISIBLE) tape.onPause(); super.onPause() }
-    override fun onDestroy() { unregisterReceiver(packages); sounds?.release(); worker.shutdown(); artist.shutdown(); art.close(); super.onDestroy() }
+    override fun onDestroy() { SkinUpdates.changed = {}; SkinUpdates.replaced = {}; unregisterReceiver(packages); sounds?.release(); worker.shutdown(); artist.shutdown(); art.close(); super.onDestroy() }
     override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); repeat(4) { back() } }
 
     private fun time() {
@@ -76,10 +78,10 @@ class MainActivity : Activity() {
     }.let { }
 
     private fun showApps(keep: String? = stage.apps.getOrNull(stage.selected)?.id) {
-        val gone = library.hidden; val onSettings = stage.apps.isNotEmpty() && stage.selected >= stage.apps.size
+        val gone = library.hidden; val button = if (stage.apps.isEmpty()) -1 else stage.selected - stage.apps.size
         stage.apps = all.filter { it.id !in gone }
         val at = stage.apps.indexOfFirst { it.id == keep }
-        stage.selected = if (onSettings) stage.apps.size else if (at >= 0) at else stage.selected.coerceAtMost(stage.apps.size)
+        stage.selected = if (button >= 0) stage.apps.size + button else if (at >= 0) at else stage.selected.coerceAtMost(stage.apps.size)
         stage.invalidate()
     }
 
@@ -154,7 +156,7 @@ class MainActivity : Activity() {
         stage.typed += digit; main.removeCallbacks(untype); main.postDelayed(untype, 2500); stage.invalidate()
         if (stage.typed.length < 3) return
         val n = stage.typed.toInt() - stage.skin!!.apps.pages
-        if (stage.typed == "100") { untype.run(); sound("open"); settings() } else if (n in stage.apps.indices) { untype.run(); stage.selected = n; launch() } else { main.removeCallbacks(untype); main.postDelayed(untype, 900) }
+        if (stage.typed == "100") { untype.run(); sound("open"); onlySkins = false; settings() } else if (n in stage.apps.indices) { untype.run(); stage.selected = n; launch() } else { main.removeCallbacks(untype); main.postDelayed(untype, 900) }
     }
 
     private val survived = Runnable { prefs.edit().remove("trying").apply() }
@@ -180,7 +182,7 @@ class MainActivity : Activity() {
 
     /** Everything a skin is made of, read from its files. A still picture next to tapes is only for the preview. */
     private fun outfit(id: String, preview: Boolean = false): Outfit {
-        val skin = shelf.load(id)
+        val skin = shelf.load(id, prefs.getBoolean("$id/dark", false))
         val faces = skin.fonts.associateWith { f ->
             if (!id.startsWith("my/")) Typeface.createFromAsset(assets, "skins/$id/$f")
             else Typeface.Builder(shelf.file(id, f)).build() ?: throw SkinError("The font \"$f\" cannot be read")
@@ -194,7 +196,7 @@ class MainActivity : Activity() {
         }
         fun small(f: String) = fitting(id, f, 1920) ?: throw SkinError("The picture \"$f\" cannot be read")
         val scene = skin.scene?.let { sc -> ScenePainter(sc, sc.things.map { small(it.image) }) }
-        val extras = listOfNotNull(skin.settingsButton?.image, skin.apps.overlay?.image, skin.apps.selectedOverlay?.image, skin.apps.dock?.restOverlay?.image, skin.apps.dock?.restSelectedOverlay?.image, skin.picture?.settings).plus(skin.decorations.mapNotNull { it.image }).distinct().associateWith { small(it) }
+        val extras = listOfNotNull(skin.settingsButton?.image, *skin.settingsButton?.buttons.orEmpty().map { it.image }.toTypedArray(), skin.apps.overlay?.image, skin.apps.selectedOverlay?.image, skin.apps.dock?.restOverlay?.image, skin.apps.dock?.restSelectedOverlay?.image, skin.picture?.settings).plus(skin.decorations.mapNotNull { it.image } + skin.decorations.flatMap { it.choices }).distinct().associateWith { small(it) }
         return Outfit(skin, faces, image, scene, extras)
     }
 
@@ -217,7 +219,7 @@ class MainActivity : Activity() {
 
     private fun dress(id: String) {
         val new = outfit(id); val skin = new.skin
-        savePosition(); skinId = id; looked = null; new.on(stage); stage.winding = 0
+        savePosition(); skinId = id; looked = null; new.on(stage); stage.picked = face(id); stage.without = missing(); stage.winding = 0
         loadSounds(id, skin); insertTape(); placeTape(); loadIcons(); if (resumed) loadShows()
     }
 
@@ -235,7 +237,7 @@ class MainActivity : Activity() {
 
     /** Slow, and only on the worker. */
     private fun drawn(id: String, apps: List<App>, clock: String, date: String): Bitmap? = try {
-        Stage(this).let { s -> outfit(id, true).let { it.on(s); s.icons = icons(id, it.skin, apps) }; s.apps = apps; s.clock = clock; s.date = date; if (s.skin!!.shelf != null) apps.firstOrNull()?.let { a -> s.show(Poster("", null, glow(a.picture), a.name), now = true) }; s.snapshot(800, 450) }
+        Stage(this).let { s -> outfit(id, true).let { it.on(s); s.icons = icons(id, it.skin, apps) }; s.apps = apps; s.picked = face(id); s.without = missing(s.skin); s.clock = clock; s.date = date; if (s.skin!!.shelf != null) apps.firstOrNull()?.let { a -> s.show(Poster("", null, glow(a.picture), a.name), now = true) }; s.snapshot(800, 450) }
     } catch (e: Exception) { Log.w("skin", "no preview of $id", e); null }
 
     private fun setting(name: String) = "$skinId/$name"
@@ -283,11 +285,20 @@ class MainActivity : Activity() {
     private class Item(val line: Line, val step: ((Int) -> Unit)? = null, val ok: () -> Unit)
 
     private fun menu(mode: Mode, title: String, items: List<Item>, at: Int = 0) {
-        stage.preview = null; stage.previewLines = 0; stage.mode = mode; stage.title = title; stage.lines = items.map { it.line }; stage.line = at.coerceIn(0, items.size - 1)
+        stage.preview = null; stage.previewLines = 0; stage.gallery = emptyList(); stage.mode = mode; stage.title = title; stage.lines = items.map { it.line }; stage.line = at.coerceIn(0, items.size - 1)
         actions = items.map { it.ok }; steps = items.map { it.step }; stage.invalidate()
     }
 
+    /** Settings has the line about newer skins right now. */
+    private var updateLine = false
+    private fun lookForUpdates() {
+        SkinUpdates.changed = { if (stage.mode == Mode.MENU && page == "") { val had = updateLine; val has = SkinUpdates.found.isNotEmpty() || SkinUpdates.text.isNotEmpty(); settings(stage.line + if (stage.line == 0 || had == has) 0 else if (has) 1 else -1) } }
+        SkinUpdates.replaced = { id -> looked = null; if (id == skinId) wear(id) }
+        SkinUpdates.look(shelf)
+    }
+
     private fun settings(at: Int = 0) {
+        lookForUpdates()
         page = ""
         val skin = stage.skin!!; val list = ArrayList<Item>(); var heading = "Appearance"
         fun add(name: String, value: String = "", step: ((Int) -> Unit)? = null, page: Boolean = false, ok: () -> Unit) { list += Item(Line(name, value, step != null, heading, page), step, ok); heading = "" }
@@ -299,6 +310,10 @@ class MainActivity : Activity() {
             if (pick != skinId) { wear(pick); choosing = if (skinId == pick) null else pick }
             settings()
         }
+        updateLine = SkinUpdates.found.isNotEmpty() || SkinUpdates.text.isNotEmpty()
+        if (updateLine) add("Update available", SkinUpdates.text.ifEmpty { SkinUpdates.found.keys.let { if (it.size == 1) shelf.name(it.first()) else "${it.size} skins" } }) { SkinUpdates.install(applicationContext, shelf) }
+        if (skin.hasDark) choice("Colours", if (skin.isDark) "Dark" else "Light") { switchLight() }
+        if (skin.choices.isNotEmpty()) add("Icon", faceName(stage.picked?.takeIf { it in skin.choices } ?: skin.decorations.first { it.choices.isNotEmpty() }.image!!), page = true) { facePage() }
         if (skin.videos.isNotEmpty() && tapes(skin).size > 1) choice("Tape", tapeName(skin).removePrefix("own/").substringBeforeLast('.').replaceFirstChar { it.uppercase() }) { d ->
             val all = tapes(skin); useTape(all[Math.floorMod(all.indexOf(tapeName(skin)) + d, all.size)]); wind(d)
         }
@@ -307,6 +322,7 @@ class MainActivity : Activity() {
         add("Add skins and videos", page = true) { phone() }
         add("Get more skins", page = true) { libraryPage() }
         add("Skin credits", page = true) { skinCredits() }
+        if (!onlySkins) {
         heading = "Home screen"
         if (skin.shelf != null && !shows.allowed()) add("Shows from your apps", "Allow") { if (shouldShowRequestPermissionRationale(Shows.PERMISSION)) requestPermissions(arrayOf(Shows.PERMISSION), 2) else open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
         add("Hidden apps", "${all.count { it.id in library.hidden }}", page = true) { hiddenApps() }
@@ -314,15 +330,26 @@ class MainActivity : Activity() {
         heading = "System"
         add("TV settings", page = true) { open(Intent(Settings.ACTION_SETTINGS)) }
         add("About Skinny Launcher", page = true) { Updates.check(this); about() }
+        }
         add("Back") { back() }
-        menu(Mode.MENU, skin.settingsName, list, at); stage.dots = here to ids.size
+        menu(Mode.MENU, if (onlySkins) "Skins" else skin.settingsName, list, at); stage.dots = here to ids.size
         // without a place of its own the picture covers some lines, so there it comes only while looking at another skin
         stage.previewLines = if (skin.menu.preview != null || pick != skinId) 1 else 0; look(pick)
     }
 
+    /** The picture picked from the choices a skin gives. */
+    private fun face(id: String) = prefs.getString("$id/face", null)
+    private fun faceName(f: String) = f.substringBeforeLast('.').replace('-', ' ').replaceFirstChar { it.uppercase() }
+    private fun facePage(home: Boolean = false) {
+        iconFromHome = home
+        page = "icon"; val all = stage.skin!!.choices
+        menu(Mode.MENU, "Icon", all.map { f -> Item(Line(faceName(f))) { prefs.edit().putString(setting("face"), f).apply(); stage.picked = f; looked = null; if (home) back() else settings(cameFrom) } }, all.indexOf(stage.picked?.takeIf { it in all } ?: stage.skin!!.decorations.first { it.choices.isNotEmpty() }.image))
+        stage.gallery = all
+    }
+
     private fun skinCredits() {
         page = "skin credits"; val skin = stage.skin!!; val list = if ("Creator" in skin.credits) skin.credits else mapOf("Creator" to "Not named") + skin.credits
-        menu(Mode.MENU, "${skin.name} credits", list.map { (what, who) -> Item(Line(what, who)) { } } + Item(Line("Back")) { back() }, list.size)
+        menu(Mode.MENU, "${skin.name} credits", list.map { (what, who) -> Item(Line(what, who)) { } } + (if (skin.version.isEmpty()) emptyList() else listOf(Item(Line("Version", skin.version)) { })) + Item(Line("Back")) { back() }, list.size + if (skin.version.isEmpty()) 0 else 1)
     }
 
     private fun useTape(name: String) { savePosition(); prefs.edit().putString(setting("tapeName"), name).apply(); insertTape() }
@@ -365,6 +392,23 @@ class MainActivity : Activity() {
         stage.title = "GitHub"; stage.code = qr(PROJECT); stage.progress = ""; stage.mode = Mode.PHONE; stage.invalidate()
         stage.beside = listOf(Triple(0f, "Scan with your phone, or open", false), Triple(.9f, "github.com/hertn", true), Triple(1.9f, "/skinny-launcher", true))
     }
+    // ---- the row of buttons ----
+
+    private fun press(what: String?) = when (what) {
+        "inputs" -> inputPage(); "store" -> store()?.let { open(it) } ?: notice("There is no app store on this TV")
+        "light" -> switchLight(); else -> { onlySkins = what == "skins"; settings() }
+    }
+    private fun switchLight() { prefs.edit().putBoolean("$skinId/dark", !stage.skin!!.isDark).apply(); wear(skinId) }
+    private fun store() = "com.android.vending".let { packageManager.getLeanbackLaunchIntentForPackage(it) ?: packageManager.getLaunchIntentForPackage(it) }
+    /** HDMI and the like, without what is plugged into them. */
+    private fun inputs() = try { (getSystemService(TV_INPUT_SERVICE) as? TvInputManager)?.tvInputList.orEmpty().filter { it.isPassthroughInput && it.parentId == null && !it.isHidden(this) } }
+        catch (e: RuntimeException) { Log.w("inputs", "the TV does not tell", e); emptyList() }
+    private fun missing(skin: Skin? = stage.skin) = setOfNotNull("inputs".takeIf { inputs().isEmpty() }, "store".takeIf { store() == null }, "light".takeIf { skin?.hasDark != true })
+    private fun inputPage() {
+        page = "inputs"
+        menu(Mode.MENU, "Inputs", inputs().map { i -> Item(Line((i.loadCustomLabel(this) ?: i.loadLabel(this) ?: i.id).toString())) { open(Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(i.id))) } } + Item(Line("Back")) { back() })
+    }
+
     private fun libraryPage() {
         stage.title = "Get more skins"; stage.code = qr(LIBRARY); stage.progress = ""; stage.mode = Mode.PHONE; stage.invalidate()
         stage.beside = listOf(Triple(0f, "Scan with your phone, or open", false), Triple(.9f, "hertn.github.io", true), Triple(1.9f, "/skinny-launcher-skins", true),
@@ -401,7 +445,8 @@ class MainActivity : Activity() {
 
     private fun launch() {
         if (stage.inShelf) { val intent = offers().getOrNull(showAt)?.let { shows.open(it) }; sound("open"); if (intent != null) go(intent) else notice("That cannot be opened"); return }
-        if (stage.selected >= stage.apps.size) { sound("open"); return settings() }
+        if (stage.onFace) { sound("open"); return facePage(home = true) }
+        if (stage.selected >= stage.apps.size) { sound("open"); return press(stage.buttons.getOrNull(stage.selected - stage.apps.size)?.does) }
         val app = stage.apps[stage.selected]
         val intent = Intent(Intent.ACTION_MAIN).addCategory(if (app.tv) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER).setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         sound("open")
@@ -418,7 +463,7 @@ class MainActivity : Activity() {
 
     private fun back() {
         when (stage.mode) {
-            Mode.MENU -> if (page.isNotEmpty()) settings(cameFrom) else { choosing = null; stage.mode = Mode.LIST; stage.selected = 0; stage.lastApp = 0 }
+            Mode.MENU -> if (page == "icon" && iconFromHome) { page = ""; stage.mode = Mode.LIST } else if (page.isNotEmpty() && page != "inputs") settings(cameFrom) else { choosing = null; onlySkins = false; stage.mode = Mode.LIST; stage.selected = 0; stage.lastApp = 0 }
             Mode.MOVE -> {
                 library.saveOrder(stage.apps); stage.mode = Mode.LIST
                 val shown = stage.apps.map { it.id }; all = stage.apps + all.filter { it.id !in shown }
@@ -442,17 +487,20 @@ class MainActivity : Activity() {
         stage.selected = to; wind(if (d > 0) 1 else -1); stage.invalidate()
     }
 
+    private fun toButtons() { stage.lastApp = stage.selected; stage.selected = stage.apps.size + lastButton.coerceIn(0, maxOf(stage.buttons.size - 1, 0)) }
+
     private fun arrow(key: Int) {
         val down = when (key) { KeyEvent.KEYCODE_DPAD_DOWN -> 1; KeyEvent.KEYCODE_DPAD_UP -> -1; else -> 0 }
         val side = when (key) { KeyEvent.KEYCODE_DPAD_RIGHT -> 1; KeyEvent.KEYCODE_DPAD_LEFT -> -1; else -> 0 }
         if (stage.mode == Mode.PHONE) return
         if (stage.mode == Mode.MENU || stage.mode == Mode.OPTIONS) {
+            if (stage.gallery.isNotEmpty()) { val to = stage.line + side + down * stage.faceColumns; if (to in stage.gallery.indices) { stage.line = to; wind(side + down); stage.invalidate() }; return }
             if (down != 0) { stage.line = Math.floorMod(stage.line + down, stage.lines.size); stage.invalidate() } else steps[stage.line]?.invoke(side)
             return
         }
         if (stage.inShelf) {
             if (side != 0 && (showAt + side in offers().indices || stage.shown?.row?.isEmpty() == true)) turnTo(showAt + side)
-            if (down != 0 && heldSteps == 0) { stage.inShelf = false; if (down < 0 && stage.skin!!.settingsButton != null && !stage.skin!!.settingsBelow) { stage.lastApp = stage.selected; stage.selected = stage.apps.size } }
+            if (down != 0 && heldSteps == 0) { stage.inShelf = false; if (down < 0 && stage.skin!!.settingsButton != null && !stage.skin!!.settingsBelow) { toButtons() } }
             stage.invalidate(); return
         }
         if (down < 0 && heldSteps == 0 && stage.mode == Mode.LIST && stage.skin!!.shelf != null && stage.selected < minOf(stage.apps.size, stage.skin!!.apps.columns) && offers().isNotEmpty() && stage.shown != null) { stage.inShelf = true; stage.invalidate(); return }
@@ -460,8 +508,10 @@ class MainActivity : Activity() {
             // beside a list it is reached with Right, from tiles with Up or Down, whichever way it is; the opposite key goes back
             val settings = stage.apps.size; val list = stage.skin!!.apps.layout == "list"; val way = if (stage.skin!!.settingsBelow) 1 else -1; val there = if (list) side > 0 else down == way; val home = if (list) side < 0 else down == -way
             val columns = stage.skin!!.apps.columns; val edge = stage.skin!!.apps.layout != "grid" || if (way < 0) stage.selected < columns else stage.selected / columns == (settings - 1) / columns
-            if (stage.selected == settings) { if (home && settings > 0) { stage.selected = stage.lastApp.coerceIn(0, settings - 1); wind(-1); stage.invalidate() }; return }
-            if (there && edge) { stage.lastApp = stage.selected; stage.selected = settings; wind(1); stage.invalidate(); return }
+            if (stage.onFace) { if (down > 0 && settings > 0) { stage.selected = stage.lastApp.coerceIn(0, settings - 1); wind(1); stage.invalidate() }; return }
+            if (down < 0 && stage.skin!!.faceAbove && stage.selected < (if (stage.skin!!.apps.layout == "grid") minOf(columns, settings) else settings)) { stage.lastApp = stage.selected; stage.selected = settings + FACE; wind(-1); stage.invalidate(); return }
+            if (stage.selected >= settings) { if (!list && side != 0) { val to = (stage.selected + side).coerceIn(settings, settings + maxOf(stage.buttons.size - 1, 0)); if (to != stage.selected) { stage.selected = to; lastButton = to - settings; wind(side); stage.invalidate() } }; if (home && settings > 0) { stage.selected = stage.lastApp.coerceIn(0, settings - 1); wind(-1); stage.invalidate() }; return }
+            if (there && edge) { toButtons(); wind(1); stage.invalidate(); return }
         }
         when (stage.skin!!.apps.layout) {
             "row" -> if (side != 0) move(side)

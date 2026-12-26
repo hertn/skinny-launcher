@@ -1,5 +1,5 @@
 {
-  "name": "Standard", "screen": "16:9", "font": "sans",
+  "name": "Standard", "version": "1.0", "screen": "16:9", "font": "sans",
   "background": { "color": "#0b0e16" },
   "effects": { "glass": true, "smooth": true },
   "clock": { "x": 1744, "y": 62, "size": 44, "weight": 600, "color": "#ffffff", "align": "right" },

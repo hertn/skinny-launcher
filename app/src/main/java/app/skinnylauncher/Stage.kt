@@ -13,6 +13,10 @@ enum class Mode { LIST, MOVE, OPTIONS, MENU, PHONE }
 
 /** One line of Settings: a name, its value, and whether Left/Right change it. */
 /** [heading] stands above the line, where a new part of the menu begins. [page]: OK opens another page. */
+/** How much wider than the tile a whole logo is drawn: most have empty room at the sides. */
+private const val LOGO = 1.12f
+const val FACE = 100
+
 class Line(val name: String, val value: String = "", val steps: Boolean = false, val heading: String = "", val page: Boolean = false)
 
 /** The first place on screen, so that [at] is in view and, when there is room, one more after it. */
@@ -45,6 +49,13 @@ class Stage(context: Context) : View(context) {
     private var scene: ScenePainter? = null; private var extras = emptyMap<String, Bitmap>(); private val small = HashMap<Pair<Bitmap, Int>, Bitmap>()
     /** A small picture of the skin that is looked at in Settings, shown while its line is chosen. */
     var preview: Bitmap? = null
+    /** The picture picked from the skin's choices. */
+    var picked: String? = null
+    /** Pictures shown in a menu instead of its lines, one for each line. */
+    var gallery = emptyList<String>()
+    /** The place of the picture at the top, far behind the buttons so it never is one of them. */
+    val onFace get() = selected == apps.size + FACE
+    val faceColumns get() = if (gallery.size > 9) 4 else 3
     /** The preview belongs to this many lines from the top, and is gone on the rest. */
     var previewLines = 0
     /** Which skin out of how many the preview shows. */
@@ -249,6 +260,14 @@ class Stage(context: Context) : View(context) {
         r.set(x - o.x, y - o.y, x - o.x + b.width * k, y - o.y + b.height * k); c.drawBitmap(b, null, r, if (pixels > 0) hard else p.also { it.color = -1; it.shader = null })
     }
 
+    private val edges = java.util.WeakHashMap<Bitmap, Pair<Int, Int>>()
+    /** The colours at the top and at the bottom of a logo, to fill the tile around it. */
+    private fun edges(b: Bitmap) = edges.getOrPut(b) {
+        val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
+        val (top, low) = listOf(b.height / 50, b.height - 1 - b.height / 50).map { y -> soft.getPixel(b.width / 2, y) or 0xFF000000.toInt() }
+        top to low
+    }
+
     private fun picture(c: Canvas, i: Int, x: Float, y: Float, w: Float, h: Float, corner: Float, lines: Float = 0f) {
         val own = icon(i); val b = own ?: apps.getOrNull(i)?.picture
         c.save(); path.rewind(); r.set(x, y, x + w, y + h); path.addRoundRect(r, corner, corner, Path.Direction.CW); c.clipPath(path)
@@ -257,6 +276,9 @@ class Stage(context: Context) : View(context) {
         else if (b != null) {
             p.color = -1
             if (lines <= 0f) {   // fills the tile; what does not fit its shape is cut off evenly
+                if (own == null && w / h < 1.3f && b.width.toFloat() / b.height > w / h * 1.3f) {   // a wide logo in a square tile stays whole, on its own colours
+                    val (top, low) = edges(b); p.color = top; c.drawRect(x, y, x + w, y + h / 2, p); p.color = low; c.drawRect(x, y + h / 2, x + w, y + h, p); p.color = -1; val bh = w * LOGO * b.height / b.width; val bw = w * LOGO; r.set(x + (w - bw) / 2, y + (h - bh) / 2, x + (w + bw) / 2, y + (h + bh) / 2); c.drawBitmap(b, null, r, p); c.restore(); return
+                }
                 val k = maxOf(w / b.width, h / b.height); val sw = (w / k).roundToInt(); val sh = (h / k).roundToInt(); src.set((b.width - sw) / 2, (b.height - sh) / 2, (b.width + sw) / 2, (b.height + sh) / 2); c.drawBitmap(b, src, r, p)
             }
             else {  // the picture is pulled apart line by line, like a tape being wound
@@ -281,7 +303,25 @@ class Stage(context: Context) : View(context) {
     private val gearPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private fun gear(c: Canvas, x: Float, y: Float, s: Float, color: Int) { gearPaint.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN); r.set(x - s, y - s, x + s, y + s); c.drawBitmap(gearShape, null, r, gearPaint) }
 
-    private fun appName(i: Int) = if (i < apps.size) apps[i].name else skin!!.settingsName
+    /** What this TV does not have, so its button is left out. */
+    var without = emptySet<String>(); set(v) { field = v; invalidate() }
+    /** The row of buttons, chosen as the places after the last app. Empty when Settings stands alone. */
+    val buttons get() = skin?.settingsButton?.buttons.orEmpty().filter { it.does !in without }
+    private fun appName(i: Int) = if (i < apps.size) apps[i].name else if (i == apps.size + FACE) "Icon" else when (buttons.getOrNull(i - apps.size)?.does) {
+        "inputs" -> "Inputs"; "store" -> "App store"; "skins" -> "Skins"; "light" -> if (skin!!.isDark) "Light mode" else "Dark mode"; else -> skin!!.settingsName
+    }
+
+    private fun buttonRow(c: Canvas, b: Button, count: Int) {
+        val row = buttons; val step = b.size + b.gap; val from = b.x + (b.buttons.size - row.size) * step / 2   // stays in the middle when one is left out
+        row.forEachIndexed { i, one ->
+            val on = selected == count + i; val z = b.size * if (on) b.selected.grow else 1f; val mx = from + i * step + b.size / 2; val my = b.y + b.size / 2
+            box(c, mx - z / 2, my - z / 2, z, z, b.corner * z / b.size, if (on && b.selected.background != 0) b.selected.background else b.background)
+            val d = b.selected.borderGap; if (on) box(c, mx - z / 2 - d, my - z / 2 - d, z + 2 * d, z + 2 * d, b.corner * z / b.size + d, 0, b.selected.border, b.selected.borderWidth)
+            val icon = one.image?.let { extras[it] }
+            if (icon != null) { r.set(mx - z / 2, my - z / 2, mx + z / 2, my + z / 2); tint.colorFilter = PorterDuffColorFilter(one.color, PorterDuff.Mode.SRC_IN); c.drawBitmap(icon, null, r, tint) } else gear(c, mx, my, z * .22f, one.color)
+            if (on && b.nameSize > 0) text(c, appName(count + i), mx, my + z / 2 + d + b.selected.borderWidth + 10, b.nameSize, b.nameColor, 500, center = true, face = b.font)
+        }
+    }
 
     override fun onDraw(c: Canvas) {
         val s = skin ?: return
@@ -324,8 +364,9 @@ class Stage(context: Context) : View(context) {
             }
             opened = a.dock?.let { (scroll / (a.y - it.open)).coerceIn(0f, 1f) } ?: 0f
             if (a.layout == "list") moving = list(c, s, count, dt) || moving else { c.save(); c.translate(0f, lift * 320); if (lift < .99f) moving = tiles(c, s, sw, count) || moving; c.restore() }
-            if (button != null) faded(c, sw) {
-                val on = selected >= count; val k = if (on) button.selected.grow else 1f; val z = button.size * k; val mx = button.x + button.size / 2; val my = button.y + button.size / 2
+            if (button != null && button.buttons.isNotEmpty()) faded(c, sw) { buttonRow(c, button, count) }
+            else if (button != null) faded(c, sw) {
+                val on = selected == count; val k = if (on) button.selected.grow else 1f; val z = button.size * k; val mx = button.x + button.size / 2; val my = button.y + button.size / 2
                 val back = if (on) button.selected.background else button.background; val color = if (on) button.selected.color else button.color
                 val label = if (button.textSize > 0) { wear(button.font, 400); p.textSize = button.textSize; p.measureText(show(s.settingsName)) + button.size * .25f } else 0f
                 box(c, mx - z / 2, my - z / 2, z + label, z, button.corner * k, back, button.selected.border, if (on) button.selected.borderWidth else 0f)
@@ -347,7 +388,7 @@ class Stage(context: Context) : View(context) {
             val e = if (s.smooth) ((now - enteredAt) / 380f).coerceIn(0f, 1f).let { 1 - (1 - it) * (1 - it) * (1 - it) } else 1f
             if (e < 1) { c.saveLayerAlpha(0f, 0f, sw, 1080f, (e * 255).toInt()); c.translate(0f, (1 - e) * 50); moving = true }
             if (s.smooth) { if (glide < 0) glide = line.toFloat(); if (abs(glide - line) > .004f) { glide += (line - glide) * (1 - Math.exp(-dt * 20.0).toFloat()); moving = true } else glide = line.toFloat() }
-            words(c, s.menu.title, title); if (mode == Mode.PHONE) phone(c, s.menu, sw) else rows(c, s.menu, s.menu.x, s.menu.y, s.menu.width)
+            words(c, s.menu.title, title); if (mode == Mode.PHONE) phone(c, s.menu, sw) else if (gallery.isNotEmpty()) faceGrid(c, s.menu, sw) else rows(c, s.menu, s.menu.x, s.menu.y, s.menu.width)
             preview?.takeIf { mode == Mode.MENU && line < previewLines }?.let { b ->
                 val f = s.menu.preview; val w = f?.width ?: 640f; val h = w * 9 / 16; val x = f?.x ?: (sw - w - 72); val y = f?.y ?: (1080 - h - 60)
                 path.rewind(); r.set(x, y, x + w, y + h); path.addRoundRect(r, f?.corner ?: 0f, f?.corner ?: 0f, Path.Direction.CW)
@@ -387,20 +428,32 @@ class Stage(context: Context) : View(context) {
     }
 
     /** Pictures and words the skin puts anywhere. */
+    private fun faceGrid(c: Canvas, m: Rows, sw: Float) {
+        val z = 220f; val step = 270f; val n = faceColumns; val left = (sw - step * n + step - z) / 2
+        gallery.forEachIndexed { i, f ->
+            val b = extras[f] ?: return@forEachIndexed; val x = left + i % n * step; val y = 210 + i / n * step
+            r.set(x, y, x + z, y + z); p.shader = null; p.color = -1; c.drawBitmap(b, null, r, p)
+            // a picture with see-through corners gets a round ring
+            if (i == line) box(c, x - 14, y - 14, z + 28, z + 28, if (round(b)) z / 2 + 14 else m.corner + 14, 0, if (m.selected.borderWidth > 0) m.selected.border else m.color, 8f)
+        }
+    }
+    private fun round(b: Bitmap) = b.config != Bitmap.Config.HARDWARE && b.getPixel(0, 0) ushr 24 == 0
+
     private fun decorations(c: Canvas, s: Skin, front: Boolean, settings: Boolean, now: Long) {
         for (d in s.decorations) {
             if (d.front != front || !d.shownIn(settings)) continue
             val t = now / 1000.0; if (d.blink > 0 && t % d.blink > d.blink / 2) continue
             val y = d.y + if (d.wave > 0) (sin(t * 2 * Math.PI / d.waveSeconds) * d.wave).toFloat() else 0f
-            val b = d.image?.let { extras[it] }
+            val b = (picked?.takeIf { it in d.choices } ?: d.image)?.let { extras[it] }
             if (b == null) {
-                val words = d.text.replace("{time}", clock).replace("{date}", date).replace("{app}", appName(selected))
+                val words = d.text.replace("{time}", clock).replace("{date}", date).replace("{app}", if (selected >= apps.size && !onFace && (s.settingsButton?.nameSize ?: 0f) > 0) "" else appName(selected))
                 text(c, words, d.x, y, d.size, alpha(d.color, d.solid), d.weight, d.align == "right", d.align == "center", d.room, face = d.font); continue
             }
             val h = b.height / d.frames; val f = Math.floorMod((t * d.fps).toLong(), d.frames.toLong()).toInt() * h
             val w2 = if (d.width > 0) d.width else if (d.height > 0) d.height * b.width / h else b.width.toFloat(); val h2 = if (d.height > 0) d.height else w2 * h / b.width
             src.set(0, f, b.width, f + h); r.set(d.x, y, d.x + w2, y + h2); if (d.align != "left") r.offset(if (d.align == "right") -w2 else -w2 / 2, 0f)
             val q = if (d.sharp) hard else p; q.shader = null; q.color = ((d.solid * 255).toInt() shl 24) or 0xFFFFFF; c.drawBitmap(b, src, r, q); q.color = -1
+            if (onFace && d.choices.isNotEmpty() && !settings) s.settingsButton?.selected?.let { v -> val g = v.borderGap + v.borderWidth / 2; box(c, r.left - g, r.top - g, r.width() + 2 * g, r.height() + 2 * g, if (round(b)) r.width() / 2 + g else s.apps.corner + g, 0, v.border, v.borderWidth) }
         }
     }
 

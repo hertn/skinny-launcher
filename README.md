@@ -45,7 +45,8 @@ Standard, Snowy Village and VCR come with the app. Space Arcade and Teletext are
 - Hold OK on an app to open, move, hide or uninstall it
 - The Standard skin draws nothing while you do nothing
 - If a skin ever stops the launcher, it starts again with the Standard skin
-- Checks GitHub for a new version only when you open its About page. No ads, no account and no tracking
+- Skins from the skin library can be updated on the TV: Settings shows "Update available"
+- Checks GitHub for a new version only when you open its About page, and the skin library for newer skins only when you open Settings with skins from there. No ads, no account and no tracking
 
 ## Install
 
@@ -80,7 +81,7 @@ Where Settings is depends on the skin: above or below the apps, or to the right 
 
 A skin is a folder with a `skin.json` and its pictures, fonts, sounds and videos. There is no code in it. **[SKINS.md](SKINS.md)** explains everything a skin can set. You can also give that file to an AI and say what you want.
 
-To share it, put it in a public GitHub repository of your own and add it to the [skin library](https://hertn.github.io/skinny-launcher-skins/). A robot checks it and lists it.
+To share it, put it in a public GitHub repository of your own and add it to the [skin library](https://hertn.github.io/skinny-launcher-skins/). A robot checks it and lists it. To update it, raise its `version` on GitHub.
 
 Limits, because TVs have little space: 25 MB for a skin, 300 MB for a video before it is converted, and 5 videos of your own.
 

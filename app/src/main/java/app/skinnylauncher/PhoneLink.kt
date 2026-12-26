@@ -64,7 +64,7 @@ class PhoneLink(private val context: Context, private val shelf: SkinShelf, priv
                 }
                 "GET /apps" -> json(JSONObject().put("apps", JSONArray(apps.map { JSONArray(listOf(it.name, it.id)) })))
                 "POST /skin", "POST /video" -> {
-                    if (synchronized(Companion) { busy.also { busy = true } }) return json(JSONObject().put("error", "The TV is still working on the last one"))
+                    if (!begin()) return json(JSONObject().put("error", "The TV is still working on the last one"))
                     val skin = path.endsWith("/skin"); val file = File(context.cacheDir, "upload"); var handed = false
                     try {
                         if (!skin && shelf.tapes().size >= MAX_VIDEOS) throw SkinError("The TV has $MAX_VIDEOS videos already, and that is the most. Remove one first")
@@ -102,39 +102,45 @@ class PhoneLink(private val context: Context, private val shelf: SkinShelf, priv
         try { tape(file, made); val id = shelf.addTape(made, clean); say("\"$clean\" is ready"); added("tape", id) } finally { made.delete(); TapeMaker.still(made).delete() }
     }
 
-    private fun tape(from: File, to: File) { say("Making a tape"); var shown = -1; TapeMaker.make(from, to) { val p = (it * 100).toInt(); if (p != shown) { shown = p; say("Making a tape $p %") } } }
+    private fun tape(from: File, to: File) = makeTape(from, to) { say(it) }
 
-    /** Unpacks next to the real skins, checks everything, and only then puts it in place. */
-    private fun addSkin(zip: File, name: String) {
-        say("Checking the skin")
-        val temp = File(context.getExternalFilesDir(null) ?: throw SkinError("The TV's storage is not ready"), "new-skin"); temp.deleteRecursively(); temp.mkdirs()
-        try {
-            var folder = ""; var total = 0L; var count = 0
-            ZipInputStream(zip.inputStream().buffered()).use { z ->
-                while (true) {
-                    val e = z.nextEntry ?: break; val parts = e.name.replace('\\', '/').split('/').filter { it.isNotEmpty() }
-                    if (e.isDirectory || parts.isEmpty() || parts[0] == "__MACOSX" || parts.last().startsWith(".")) continue
-                    if (parts.size > 2) throw SkinError("\"${e.name}\": a skin has no folders inside it")
-                    val f = if (parts.size == 2) parts[0] else ""; if (count == 0) folder = f else if (f != folder) throw SkinError("\"${e.name}\": a skin has no folders inside it")
-                    if (!Regex("[A-Za-z0-9 _-][A-Za-z0-9 ._-]*").matches(parts.last())) throw SkinError("\"${parts.last()}\": use only letters, digits, spaces, . - and _ in file names")
-                    if (++count > 200) throw SkinError("The skin has too many files")
-                    File(temp, parts.last()).outputStream().use { o -> val b = ByteArray(65_536); while (true) { val n = z.read(b); if (n < 0) break; total += n; if (total > MAX_SKIN || temp.usableSpace < KEEP_FREE) throw SkinError("The skin is too big for this TV"); o.write(b, 0, n) } }
-                }
-            }
-            val file = File(temp, "skin.json"); if (!file.exists()) throw SkinError("There is no skin.json in that file, so it is not a skin")
-            val skin = Skin.parse(file.readText())
-            skin.files.forEach { if (!File(temp, it).exists()) throw SkinError("The file \"$it\" is not in the skin") }
-            // a normal video in a skin becomes a tape here, so skin makers need no special tools
-            for (v in skin.videos) { val f = File(temp, v); if (!TapeMaker.isTape(f)) { val made = File(temp, "tape-in-progress"); tape(f, made); TapeMaker.still(made).delete(); if (!made.renameTo(f)) throw IOException("cannot replace $v") } }
-            val id = shelf.addSkin(temp, shelf.cleanName(folder.ifEmpty { name.substringBeforeLast('.') }, "skin"))
-            say("\"${skin.name}\" is ready"); added("skin", id)
-        } catch (e: java.util.zip.ZipException) { throw SkinError("That is not a zip file the TV can open") } finally { temp.deleteRecursively() }
-    }
+    private fun addSkin(zip: File, name: String) { say("Checking the skin"); val (id, title) = unpackSkin(context, shelf, zip, name) { say(it) }; say("\"$title\" is ready"); added("skin", id) }
 
-    private companion object {
+    companion object {
         /** One at a time, even when the page was closed and opened again while the TV is still making a tape. */
         @Volatile var busy = false
-        // TVs are small. Two minutes of video from a phone fit in 300 MB, and only its tape of about 20 MB stays
-        const val MAX_SKIN = 25L shl 20; const val MAX_VIDEO = 300L shl 20; const val MAX_VIDEOS = 5; const val KEEP_FREE = 500L shl 20
+        /** True when nothing else was going on. Whoever gets it sets [busy] to false in the end. */
+        fun begin() = synchronized(this) { !busy.also { busy = true } }
     }
+}
+
+// TVs are small. Two minutes of video from a phone fit in 300 MB, and only its tape of about 20 MB stays
+const val MAX_SKIN = 25L shl 20; private const val MAX_VIDEO = 300L shl 20; private const val MAX_VIDEOS = 5; const val KEEP_FREE = 500L shl 20
+
+private fun makeTape(from: File, to: File, say: (String) -> Unit) { say("Making a tape"); var shown = -1; TapeMaker.make(from, to) { val p = (it * 100).toInt(); if (p != shown) { shown = p; say("Making a tape $p %") } } }
+
+/** Unpacks next to the real skins, checks everything, and only then puts it in place. Gives its id and its name. */
+fun unpackSkin(context: Context, shelf: SkinShelf, zip: File, name: String, say: (String) -> Unit): Pair<String, String> {
+    val temp = File(context.getExternalFilesDir(null) ?: throw SkinError("The TV's storage is not ready"), "new-skin"); temp.deleteRecursively(); temp.mkdirs()
+    try {
+        var folder = ""; var total = 0L; var count = 0
+        ZipInputStream(zip.inputStream().buffered()).use { z ->
+            while (true) {
+                val e = z.nextEntry ?: break; val parts = e.name.replace('\\', '/').split('/').filter { it.isNotEmpty() }
+                if (e.isDirectory || parts.isEmpty() || parts[0] == "__MACOSX" || parts.last().startsWith(".")) continue
+                if (parts.size > 2) throw SkinError("\"${e.name}\": a skin has no folders inside it")
+                val f = if (parts.size == 2) parts[0] else ""; if (count == 0) folder = f else if (f != folder) throw SkinError("\"${e.name}\": a skin has no folders inside it")
+                if (!Regex("[A-Za-z0-9 _-][A-Za-z0-9 ._-]*").matches(parts.last())) throw SkinError("\"${parts.last()}\": use only letters, digits, spaces, . - and _ in file names")
+                if (++count > 200) throw SkinError("The skin has too many files")
+                File(temp, parts.last()).outputStream().use { o -> val b = ByteArray(65_536); while (true) { val n = z.read(b); if (n < 0) break; total += n; if (total > MAX_SKIN || temp.usableSpace < KEEP_FREE) throw SkinError("The skin is too big for this TV"); o.write(b, 0, n) } }
+            }
+        }
+        val file = File(temp, "skin.json"); if (!file.exists()) throw SkinError("There is no skin.json in that file, so it is not a skin")
+        val skin = Skin.parse(file.readText())
+        skin.files.forEach { if (!File(temp, it).exists()) throw SkinError("The file \"$it\" is not in the skin") }
+        // a normal video in a skin becomes a tape here, so skin makers need no special tools
+        for (v in skin.videos) { val f = File(temp, v); if (!TapeMaker.isTape(f)) { val made = File(temp, "tape-in-progress"); makeTape(f, made, say); TapeMaker.still(made).delete(); if (!made.renameTo(f)) throw IOException("cannot replace $v") } }
+        val id = shelf.addSkin(temp, shelf.cleanName(folder.ifEmpty { name.substringBeforeLast('.') }, "skin"))
+        return id to skin.name
+    } catch (e: java.util.zip.ZipException) { throw SkinError("That is not a zip file the TV can open") } finally { temp.deleteRecursively() }
 }

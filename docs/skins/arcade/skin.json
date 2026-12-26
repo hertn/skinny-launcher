@@ -1,5 +1,5 @@
 {
-  "name": "Space Arcade", "font": "pixel.ttf", "uppercase": true, "settingsName": "Service menu",
+  "name": "Space Arcade", "version": "1.0", "font": "pixel.ttf", "uppercase": true, "settingsName": "Service menu",
   "background": { "image": "sky.png" },
   "animations": { "move": "steps", "moveSpeed": 1.2, "selected": "float", "open": "off", "background": "static" },
   "clock": { "x": 1840, "y": 62, "size": 48, "color": "#ffffff", "align": "right" },

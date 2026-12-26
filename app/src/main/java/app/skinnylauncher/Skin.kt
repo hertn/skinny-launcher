@@ -118,6 +118,9 @@ class Block(private val json: JSONObject, private val path: String, private val 
 
     fun <T> needed(key: String, read: (Block) -> T): T = block(key, read) ?: missing(key)
 
+    /** Everything in here is checked somewhere else. */
+    fun anything() { known += json.keys().asSequence() }
+
     fun finish() { json.keys().forEach { if (it !in known) fail(it, "is not something a skin can set") } }
 }
 
@@ -173,7 +176,17 @@ class Button(b: Block) {
     val x = b.num("x", null); val y = b.num("y", null); val size = b.num("size", null, 20f, 400f)
     val color = b.color("color", null); val background = b.color("background", 0); val selected = b.needed("selected", ::Picked)
     val corner = b.num("corner", size / 2, 0f); val image = b.file("image"); val textSize = b.num("textSize", 0f, 0f, 200f); val font = b.font()
+    /** More buttons in a row, the first one at x. Empty: only Settings. */
+    val buttons = b.blocks("buttons") { Extra(it, color) }; val gap = b.num("gap", size * .3f, 0f)
+    var nameSize = 0f; var nameColor = 0
+    init {
+        b.block("names") { n -> nameSize = n.num("size", null, 8f, 200f); nameColor = n.color("color", 0xFFFFFFFF.toInt()) }
+        if (buttons.isNotEmpty() && buttons.none { it.does == "settings" }) throw SkinError("\"settingsButton.buttons\" needs one that does \"settings\"")
+    }
 }
+
+/** One button of the row and what it does. */
+class Extra(b: Block, plain: Int) { val does = b.str("does", null, "inputs", "store", "skins", "light", "settings"); val image = b.file("image"); val color = b.color("color", plain) }
 
 /** How things move, each picked from a short list, so that no skin can make a TV stutter. A speed of 2 is twice as fast. */
 class Animations(b: Block) {
@@ -196,6 +209,9 @@ class Decoration(b: Block) {
     val moves = wave > 0 || blink > 0 || frames > 1
     fun shownIn(settings: Boolean) = on == "both" || (on == "settings") == settings
     init { if ((image == null) == text.isEmpty()) throw SkinError("each of the \"decorations\" needs an \"image\" or a \"text\", and not both") }
+    /** Pictures the owner of the TV can pick from instead of [image]. */
+    val choices = b.files("choices")
+    init { if (choices.isNotEmpty() && (image !in choices || choices.size > 12)) throw SkinError("\"choices\" can have up to 12 pictures, and \"image\" must be one of them") }
 }
 
 /** A picture laid over every tile, such as a window frame. x and y: how far left of and above the tile it starts. */
@@ -220,8 +236,14 @@ class Apps(b: Block) {
     init { b.block("name") { n -> nameColor = n.color("color", 0xFFFFFFFF.toInt()); nameSize = n.num("size", 34f, 8f, 200f); if (n.str("show", "selected", "selected", "never") == "never") nameSize = 0f; nameFont = n.font() } }
 }
 
-class Skin private constructor(b: Block) {
+class Skin private constructor(b: Block, val isDark: Boolean) {
+    /** The same skin in other colours, for the button that switches between light and dark. */
+    var hasDark = false; private set
+    init { b.block("dark") { hasDark = true; it.anything() } }
+    private var otherFiles = emptyList<String>()
     val name = b.str("name", null)
+    /** The maker's own number. A higher one in the skin library is an update. */
+    val version = b.str("version", "").also { if (it.isNotEmpty() && !Regex("\\d{1,6}(\\.\\d{1,6}){0,3}").matches(it)) throw SkinError("\"version\" must be a number like \"1.0\" or \"1.2.3\"") }
     val wide = b.str("screen", "16:9", "16:9", "4:3") == "16:9"
     val font = b.str("font", "sans").let { if (it == "sans") null else b.file("font")?.also { f -> b.fonts += f } }
     val uppercase = b.flag("uppercase"); val settingsName = b.str("settingsName", "Settings")
@@ -229,7 +251,10 @@ class Skin private constructor(b: Block) {
     val clock = b.block("clock", ::Words); val date = b.block("date", ::Words); val status = b.block("status", ::Words); val page = b.block("page", ::Words)
     val shelf = b.block("shelf", ::Shelf); val animations = b.block("animations", ::Animations) ?: Animations(Block(JSONObject(), "animations", ""))
     val decorations = b.blocks("decorations", ::Decoration)
+    val choices get() = decorations.firstOrNull { it.choices.isNotEmpty() }?.choices.orEmpty()
     /** The Settings button stands under the tiles, so Down leads to it. A docked grid opens downwards, so there it is always Up. */
+    /** The picture to pick stands above the tiles, so Up can reach it. */
+    val faceAbove get() = settingsButton != null && settingsBelow && apps.layout != "list" && decorations.any { it.choices.isNotEmpty() && it.shownIn(false) && it.y < apps.y }
     val settingsBelow get() = apps.dock == null && (settingsButton?.y ?: 0f) > apps.y
     /** Own pictures for apps, by the name of the package; "settings" is the Settings tile. */
     val icons = b.block("icons") { it.allFiles() } ?: emptyMap()
@@ -257,17 +282,31 @@ class Skin private constructor(b: Block) {
     val fonts: Set<String> = b.fonts
 
     /** Every file the skin asks for. */
-    val files get() = (fonts + icons.values + decorations.mapNotNull { it.image }).toList() + listOfNotNull(image, forward, back, open, settingsButton?.image, apps.overlay?.image, apps.selectedOverlay?.image, apps.dock?.restOverlay?.image, apps.dock?.restSelectedOverlay?.image, picture?.settings) + videos + (scene?.things?.map { it.image } ?: emptyList())
+    val files: List<String> get() = otherFiles + (fonts + icons.values + decorations.mapNotNull { it.image } + decorations.flatMap { it.choices }).toList() + listOfNotNull(image, forward, back, open, settingsButton?.image, *settingsButton?.buttons.orEmpty().map { it.image }.toTypedArray(), apps.overlay?.image, apps.selectedOverlay?.image, apps.dock?.restOverlay?.image, apps.dock?.restSelectedOverlay?.image, picture?.settings) + videos + (scene?.things?.map { it.image } ?: emptyList())
 
     companion object {
-        fun parse(text: String): Skin {
+        /** Both the light and the dark skin are read, so a mistake in either is found at once. */
+        fun parse(text: String, dark: Boolean = false): Skin {
+            val light = read(text, false); if (!light.hasDark) return light
+            val all = JSONObject(text); val change = all.getJSONObject("dark"); all.remove("dark"); over(all, change)
+            val night = try { read(all.toString(1), true) } catch (e: SkinError) { throw SkinError("In \"dark\": " + e.message!!.replace(Regex("^Line \\d+: "), "")) }
+            night.hasDark = true
+            return if (dark) night.also { it.otherFiles = light.files } else light.also { it.otherFiles = night.files }
+        }
+
+        /** Puts [change] over [base], block by block. A list is replaced as a whole. */
+        private fun over(base: JSONObject, change: JSONObject) {
+            for (k in change.keys()) { val new = change.get(k); val old = base.opt(k); if (new is JSONObject && old is JSONObject) over(old, new) else base.put(k, new) }
+        }
+
+        private fun read(text: String, dark: Boolean): Skin {
             val json = try { JSONObject(text) } catch (e: JSONException) {
                 val at = Regex("character (\\d+)").find(e.message ?: "")?.groupValues?.get(1)?.toInt()
                 val line = at?.let { n -> "Line ${text.take(n).count { it == '\n' } + 1}: " } ?: ""
                 throw SkinError(line + "skin.json is not valid. A comma, quote or bracket is missing or extra there")
             }
             val b = Block(json, "", text)
-            return Skin(b).also { b.finish() }
+            return Skin(b, dark).also { b.finish() }
         }
     }
 }

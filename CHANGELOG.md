@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+- Skins can have a row of buttons: inputs, app store, skins, light or dark, and settings
+- Skins can have a light and a dark version
+- Skins can have an icon to pick from a set
+- Skins from the skin library can be updated on the TV: Settings shows "Update available"
+- Wide app logos are no longer cut off on square tiles
+
 ## 1.0
 
 First version.

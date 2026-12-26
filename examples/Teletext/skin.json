@@ -1,5 +1,5 @@
 {
-  "name": "Teletext", "screen": "4:3", "font": "bedstead.otf", "settingsName": "100 Settings",
+  "name": "Teletext", "version": "1.0", "screen": "4:3", "font": "bedstead.otf", "settingsName": "100 Settings",
   "background": { "color": "#000000", "image": "page.png" },
   "clock": { "x": 1350, "y": 62, "size": 56, "color": "#ffff00", "align": "right" },
   "page":  { "x": 90, "y": 62, "size": 56, "color": "#ffffff" },

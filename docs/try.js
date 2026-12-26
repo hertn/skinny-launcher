@@ -7,6 +7,8 @@ const fade = (c, by) => c.slice(0, 7) + Math.round((c.length > 7 ? parseInt(c.sl
 const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
 // ---- made-up apps. The ids are only there so that skins with their own app pictures can show them ----
+/** The place of the picture at the top, far behind the buttons. */
+const FACE = 1000;
 const APPS = [
   ['Movies', '#b3202c', 'M3 5h18v14H3zM7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4', 'org.videolan.vlc'],
   ['Shows', '#14213d', 'M3 7h18v12H3zM8 3l4 4 4-4', 'app.iptv'],
@@ -32,15 +34,17 @@ const PICKED = { grow: 1, borderWidth: 0, color: '#ffffff', shadow: 0, borderGap
 const withDefaults = (o, d) => o ? { ...d, ...o } : null;
 const loaded = new Map();
 /** A skin with its pictures, fonts and sounds. base ends in a slash. */
-function loadSkin(base) { if (!loaded.has(base)) loaded.set(base, readSkin(base).catch(e => { loaded.delete(base); throw e; })); return loaded.get(base); }
-async function readSkin(base) {
+function loadSkin(base, dark = false) { const key = base + (dark ? ' dark' : ''); if (!loaded.has(key)) loaded.set(key, readSkin(base, dark).catch(e => { loaded.delete(key); throw e; })); return loaded.get(key); }
+const isBlock = v => v && typeof v === 'object' && !Array.isArray(v), over = (base, change) => { const r = { ...base }; for (const k of Object.keys(change)) if (k !== '__proto__') r[k] = isBlock(change[k]) && isBlock(base[k]) ? over(base[k], change[k]) : change[k]; return r; };
+async function readSkin(base, night) {
   const url = f => base + encodeURIComponent(f);
   const answer = await fetch(url('skin.json')); if (!answer.ok) throw Error('There is no skin.json there');
-  const s = await answer.json(), images = {}, wanted = new Set(), fonts = new Set();
+  const { dark, ...light } = await answer.json(), s = night && dark ? over(light, dark) : light; s.hasDark = !!dark; s.isDark = !!(night && dark);
+  const images = {}, wanted = new Set(), fonts = new Set();
   const walk = (o, inIcons) => { for (const [k, v] of Object.entries(o)) {
     if (k === 'credits' || k === 'sounds' || k === 'videos') continue;
     if (inIcons || k === 'image' || k === 'settings' && typeof v === 'string') wanted.add(v);
-    else if (k === 'font' && v !== 'sans') fonts.add(v);
+    else if (k === 'choices') v.forEach(f => wanted.add(f)); else if (k === 'font' && v !== 'sans') fonts.add(v);
     else if (v && typeof v === 'object') walk(v, k === 'icons');
   } };
   walk(s, false);
@@ -53,7 +57,7 @@ async function readSkin(base) {
   a.rowGap ??= a.gap; a.selected = withDefaults(a.selected, PICKED); if (a.name) a.name = { size: 34, color: '#ffffff', ...a.name };
   if (a.dock) a.dock = { corner: 0, open: 140, ...a.dock };
   s.menu = { corner: 0, ...s.menu, selected: withDefaults(s.menu.selected, PICKED) };
-  if (s.settingsButton) { const b = s.settingsButton; s.settingsButton = { corner: b.size / 2, textSize: 0, ...b, selected: withDefaults(b.selected, PICKED) }; }
+  if (s.settingsButton) { const b = s.settingsButton; s.settingsButton = { corner: b.size / 2, textSize: 0, gap: b.size * .3, ...b, buttons: (b.buttons || []).filter(x => x.does !== 'light' || s.hasDark), selected: withDefaults(b.selected, PICKED) }; }
   if (s.picture) s.picture = { corner: 0, borderWidth: 0, height: s.picture.width * 9 / 16, ...s.picture };
   return Object.assign(s, { base, images, faces, url });
 }
@@ -171,7 +175,8 @@ class Stage {
   image(b, x, y, w, h, hard, by = 1) { const c = this.c; c.imageSmoothingEnabled = !hard; c.globalAlpha *= by; c.drawImage(b, x, y, w, h); c.globalAlpha /= by || 1; c.imageSmoothingEnabled = true; }
   pane(x, y, w, h, corner, by = 1) { if (!this.skin.effects.glass || by <= 0) return; const c = this.c; c.save(); this.round(x, y, w, h, corner); c.clip(); this.image(this.frost, 0, 0, this.sw, 1080, false, by); c.restore(); }
   icon(i) { const f = this.skin.icons[APPS[i] ? APPS[i].id : 'settings']; return f ? this.skin.images[f] : APPS[i] && APPS[i].picture; }
-  name(i) { return APPS[i] ? APPS[i].name : this.skin.settingsName; }
+  get buttons() { return this.skin.settingsButton ? this.skin.settingsButton.buttons : []; }
+  name(i) { return APPS[i] ? APPS[i].name : i === FACE ? 'Icon' : { inputs: 'Inputs', store: 'App store', skins: 'Skins', light: this.skin.isDark ? 'Light mode' : 'Dark mode' }[(this.buttons[i - APPS.length] || {}).does] || this.skin.settingsName; }
 
   towards(v, speed, i, goal, unit, style, dt, damping) {
     const d = goal - v[i];
@@ -225,9 +230,10 @@ class Stage {
     for (const d of this.skin.decorations) {
       const on = d.on || 'home'; if (!!d.front !== front || !(on === 'both' || (on === 'settings') === settings)) continue; const t = now / 1000; if (d.blink > 0 && t % d.blink > d.blink / 2) continue;
       const y = d.y + (d.wave > 0 ? Math.sin(t * 2 * Math.PI / (d.waveSeconds || 4)) * d.wave : 0);
-      if (d.text) { this.text(d.text.replace('{time}', this.clock).replace('{date}', this.date).replace('{app}', this.name(this.selected)), d.x, y, d.size || 40, fade(d.color || '#ffffff', d.solid ?? 1), { weight: d.weight, align: d.align, max: d.room, face: d.font }); continue; }
-      const b = this.skin.images[d.image], n = d.frames || 1, h = b.height / n, w2 = d.width || (d.height ? d.height * b.width / h : b.width), h2 = d.height || w2 * h / b.width, x = d.x - (d.align === 'right' ? w2 : d.align === 'center' ? w2 / 2 : 0), c = this.c;
+      if (d.text) { this.text(d.text.replace('{time}', this.clock).replace('{date}', this.date).replace('{app}', this.selected >= APPS.length && this.selected !== FACE && this.skin.settingsButton?.names ? '' : this.name(this.selected)), d.x, y, d.size || 40, fade(d.color || '#ffffff', d.solid ?? 1), { weight: d.weight, align: d.align, max: d.room, face: d.font }); continue; }
+      const b = this.skin.images[(d.choices || []).includes(this.picked) ? this.picked : d.image], n = d.frames || 1, h = b.height / n, w2 = d.width || (d.height ? d.height * b.width / h : b.width), h2 = d.height || w2 * h / b.width, x = d.x - (d.align === 'right' ? w2 : d.align === 'center' ? w2 / 2 : 0), c = this.c;
       c.save(); c.imageSmoothingEnabled = !d.sharp; c.globalAlpha *= d.solid ?? 1; c.drawImage(b, 0, mod(Math.floor(t * (d.fps || 4)), n) * h, b.width, h, x, y, w2, h2); c.restore();
+      if (d.choices && this.selected === FACE && !settings) { const v = this.skin.settingsButton.selected, g = v.borderGap + v.borderWidth / 2; this.box(x - g, y - g, w2 + 2 * g, h2 + 2 * g, w2 / 2 + g, null, v.border, v.borderWidth); }
     }
   }
 
@@ -240,7 +246,16 @@ class Stage {
     this.opened = a.dock ? clamp(this.scroll / (a.y - a.dock.open), 0, 1) : 0;
     if (a.layout === 'list') this.list(count, dt, now); else this.tiles(count, now);
     const b = s.settingsButton; if (!b || this.opened > .99) return;
-    c.save(); c.globalAlpha = 1 - this.opened; const on = this.selected >= count, z = b.size * (on ? b.selected.grow : 1), mx = b.x + b.size / 2, my = b.y + b.size / 2, color = on ? b.selected.color : b.color; let label = 0;
+    if (b.buttons.length) {
+      c.save(); c.globalAlpha = 1 - this.opened;
+      b.buttons.forEach((one, i) => {
+        const on = this.selected === count + i, z = b.size * (on ? b.selected.grow : 1), mx = b.x + i * (b.size + b.gap) + b.size / 2, my = b.y + b.size / 2, d = b.selected.borderGap, k = b.corner * z / b.size, color = one.color || b.color;
+        this.box(mx - z / 2, my - z / 2, z, z, k, on && solid(b.selected.background) ? b.selected.background : b.background); if (on) this.box(mx - z / 2 - d, my - z / 2 - d, z + 2 * d, z + 2 * d, k + d, null, b.selected.border, b.selected.borderWidth);
+        if (one.image) this.image(this.tinted(s.images[one.image], color), mx - z / 2, my - z / 2, z, z); else this.gear(mx, my, z * .22, color);
+        if (on && b.names) this.text(this.name(count + i), mx, my + z / 2 + d + b.selected.borderWidth + 10, b.names.size, b.names.color || '#ffffff', { weight: 500, align: 'center', face: b.font });
+      }); c.restore(); return;
+    }
+    c.save(); c.globalAlpha = 1 - this.opened; const on = this.selected === count, z = b.size * (on ? b.selected.grow : 1), mx = b.x + b.size / 2, my = b.y + b.size / 2, color = on ? b.selected.color : b.color; let label = 0;
     if (b.textSize) { this.wear(b.font, 400, b.textSize); label = c.measureText(s.uppercase ? s.settingsName.toUpperCase() : s.settingsName).width + b.size * .25; }
     this.box(mx - z / 2, my - z / 2, z + label, z, b.corner, on ? b.selected.background : b.background, b.selected.border, on ? b.selected.borderWidth : 0);
     if (b.image) this.image(this.tinted(s.images[b.image], color), mx - z / 2, my - z / 2, z, z, a.pixels > 0); else this.gear(mx, my, z * .29 * (label ? 1.2 : 1), color);
@@ -252,6 +267,7 @@ class Stage {
   picture(i, x, y, w, h, corner, pulled = 0, now = 0) {
     const b = this.icon(i), c = this.c; c.save(); this.round(x, y, w, h, corner); c.clip();
     if (!b) { c.fillStyle = '#2b2f38'; c.fillRect(x, y, w, h); this.gear(x + w / 2, y + h / 2, h * .3, '#c9ced8'); }
+    else if (pulled <= 0 && !this.skin.icons[APPS[i] ? APPS[i].id : 'settings'] && w / h < 1.3 && b.width / b.height > w / h * 1.3) { const w2 = w * 1.12, h2 = w2 * b.height / b.width; c.drawImage(b, 2, 2, 1, 1, x, y, w, h); c.drawImage(b, x + (w - w2) / 2, y + (h - h2) / 2, w2, h2); }
     else if (pulled <= 0) { const k = Math.max(w / b.width, h / b.height); c.drawImage(b, x + (w - b.width * k) / 2, y + (h - b.height * k) / 2, b.width * k, b.height * k); }
     else for (let k = 0; k < 60; k++) c.drawImage(b, 0, k * b.height / 60, b.width, b.height / 60, x + Math.sin(k / 4 + now / 25) * w * .2 * pulled * this.way, y + k * h / 60, w, h / 60 + 1);
     c.restore();
@@ -309,10 +325,14 @@ class Stage {
   menu(now, dt) {
     const s = this.skin, m = s.menu, c = this.c, sw = this.sw; this.pane(0, 0, sw, 1080, 0); if (solid(m.background)) { c.fillStyle = m.background; c.fillRect(0, 0, sw, 1080); } this.decorations(false, true, now);
     this.glide = s.effects.smooth ? Math.abs(this.glide - this.line) > .004 ? this.glide + (this.line - this.glide) * (1 - Math.exp(-dt * 20)) : this.line : this.line;
-    this.words(m.title, this.title); this.rows();
+    this.words(m.title, this.title); this.faces ? this.faceGrid() : this.rows();
     if (this.preview && this.line === 0) { const f = m.preview || {}, w = f.width || 640, h = w * 9 / 16, x = f.x ?? sw - w - 72, y = f.y ?? 1080 - h - 60; c.save(); this.round(x, y, w, h, f.corner || 0); c.clip(); this.image(this.preview, x, y, w, h); c.restore(); this.box(x, y, w, h, f.corner || 0, null, f.border || m.selected.background, f.borderWidth ?? 6);
       if (m.preview && this.dots) for (let i = 0; i < this.dots[1]; i++) { c.fillStyle = i === this.dots[0] ? m.color : fade(m.color, .35); c.beginPath(); c.arc(x + w / 2 + (i - (this.dots[1] - 1) / 2) * 28, y + h + 36, 7, 0, 7); c.fill(); } }
     this.decorations(true, true, now);
+  }
+  faceGrid() {
+    const m = this.skin.menu, n = this.faces.length > 9 ? 4 : 3, z = 220, step = 270, left = (this.sw - step * n + step - z) / 2;
+    this.faces.forEach((f, i) => { const x = left + i % n * step, y = 210 + Math.floor(i / n) * step; this.c.drawImage(this.skin.images[f], x, y, z, z); if (i === this.line) this.box(x - 14, y - 14, z + 28, z + 28, z / 2 + 14, null, m.selected.border || m.color, 8); });
   }
   rows() {
     const m = this.skin.menu, x = m.x, w = m.width, soft = m.corner > 0, pad = soft ? 32 : 18, high = m.rowHeight - (soft ? 8 : 0), top = i => m.y + i * m.rowHeight, chosen = y => this.box(x, y, w, high, m.corner, m.selected.background, m.selected.border, m.selected.borderWidth);
@@ -328,29 +348,42 @@ async function snapshot(base) { const skin = await loadSkin(base), b = sheet(960
 // ---- the remote ----
 /** Puts a launcher on [canvas]. skins: [{ name, base }]. told(text) hears what is chosen, worn(index) which skin is on. */
 function tryOn(canvas, skins, { told = () => {}, worn = () => {}, failed = () => {} } = {}) {
-  const c = canvas.getContext('2d'); let stage = null, at = 0, looking = 0, turn = 0, running = null, lastKey = 0, sound = false; canvas.width = 1920; canvas.height = 1080; const audio = new Map();
+  const c = canvas.getContext('2d'); let stage = null, at = 0, looking = 0, turn = 0, running = null, lastKey = 0, lastButton = 0, sound = false; canvas.width = 1920; canvas.height = 1080; const audio = new Map();
   const time = () => { const d = new Date(); return [d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), d.toLocaleDateString('en-US', { weekday: 'long' }) + ' ' + d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })]; };
   const play = (what, loud) => { const f = sound && stage.skin.sounds[what]; if (!f) return; const u = stage.skin.url(f); if (!audio.has(u)) audio.set(u, new Audio(u)); const a = audio.get(u).cloneNode(); a.volume = loud; a.play().catch(() => {}); };
   const say = () => told(stage.mode === 'menu' ? stage.lines[stage.line].name + ' ' + (stage.lines[stage.line].value || '') : stage.name(stage.selected));
-  async function wear(n, quiet) { const mine = ++turn; try { const skin = await loadSkin(skins[n].base); if (mine !== turn) return; if (stage) stage.close(); running = null; at = looking = n; stage = new Stage(skin); worn(n, skin); if (!quiet) say(); } catch (e) { if (mine === turn) failed(skins[n], e); } }
+  const dark = new Set(), faces = new Map(), look = n => loadSkin(skins[n].base, dark.has(n));
+  async function wear(n, quiet) { const mine = ++turn; try { const skin = await look(n); if (mine !== turn) return; if (stage) stage.close(); running = null; at = looking = n; stage = new Stage(skin); stage.picked = faces.get(n); worn(n, skin); if (!quiet) say(); } catch (e) { if (mine === turn) failed(skins[n], e); } }
   function settings(line = 0) {
-    stage.mode = 'menu'; stage.title = stage.skin.settingsName; stage.page = 'settings'; stage.line = line; stage.dots = skins.length > 1 && skins.length <= 10 ? [looking, skins.length] : null; stage.preview = null;
+    stage.mode = 'menu'; stage.faces = null; stage.title = stage.skin.settingsName; stage.page = 'settings'; stage.line = line; stage.dots = skins.length > 1 && skins.length <= 10 ? [looking, skins.length] : null; stage.preview = null;
     stage.lines = [{ name: looking === at ? `Skin ${at + 1} of ${skins.length}` : 'Press OK to use', value: skins[looking].name, step: d => { looking = mod(looking + d, skins.length); settings(); }, ok: () => looking === at ? undefined : wear(looking).then(() => settings()) },
+      ...(faceOf() ? [{ name: 'Icon', value: nameOf(stage.picked || faceOf().image), page: true, ok: facePage }] : []),
       { name: 'Skin credits', page: true, ok: credits }, { name: 'Back', ok: home }];
-    const here = stage, want = looking; loadSkin(skins[want].base).then(k => { const shot = sheet(960, 540), g = shot.getContext('2d'), s = new Stage(k, true); g.scale(.5, .5); s.draw(g, 1e5, ...time()); if (stage === here && looking === want) stage.preview = shot; }).catch(e => failed(skins[want], e)); say();
+    const here = stage, want = looking; look(want).then(k => { const shot = sheet(960, 540), g = shot.getContext('2d'), s = new Stage(k, true); s.picked = faces.get(want); g.scale(.5, .5); s.draw(g, 1e5, ...time()); if (stage === here && looking === want) stage.preview = shot; }).catch(e => failed(skins[want], e)); say();
   }
-  function credits() { stage.title = stage.skin.name + ' credits'; stage.page = 'credits'; stage.line = 0; stage.preview = null; const all = Object.entries(stage.skin.credits); stage.lines = [...(all.length ? all : [['Creator', 'Not named']]).map(([name, value]) => ({ name, value, ok() {} })), { name: 'Back', ok: () => settings(1) }]; say(); }
+  let fromHome = false; const toFace = () => { fromHome = false; stage.mode = 'home'; say(); };
+  const faceOf = () => stage.skin.decorations.find(d => d.choices && d.choices.length), nameOf = f => { const n = f.replace(/\.[^.]*$/, '').replace(/-/g, ' '); return n[0].toUpperCase() + n.slice(1); };
+  function facePage(home) { fromHome = home === true; if (fromHome) stage.mode = 'menu'; const all = faceOf().choices; stage.title = 'Icon'; stage.page = 'icon'; stage.preview = null; stage.faces = all; stage.line = Math.max(0, all.indexOf(stage.picked || faceOf().image)); stage.lines = all.map(f => ({ name: nameOf(f), ok: () => { faces.set(at, f); stage.picked = f; fromHome ? toFace() : settings(1); } })); say(); }
+  function credits() { stage.title = stage.skin.name + ' credits'; stage.page = 'credits'; stage.line = 0; stage.preview = null; const all = Object.entries(stage.skin.credits); if (stage.skin.version) { if (!all.length) all.push(['Creator', 'Not named']); all.push(['Version', stage.skin.version]); } stage.lines = [...(all.length ? all : [['Creator', 'Not named']]).map(([name, value]) => ({ name, value, ok() {} })), { name: 'Back', ok: () => settings(1) }]; say(); }
   function home() { looking = at; stage.mode = 'home'; say(); }
   function open() { stage.openAt = performance.now(); play('open', .4); const s = stage, app = APPS[s.selected]; running = { app, at: s.openAt + s.openMs }; told(app.name + ' opens here'); }
-  const back = () => { if (running) { running = null; stage.openAt = 0; say(); } else if (stage.mode === 'menu') stage.page === 'settings' ? home() : settings(1); };
-  function ok() { if (running) return back(); if (stage.mode === 'menu') return stage.lines[stage.line].ok(); if (stage.selected >= APPS.length) { stage.glide = 0; settings(); } else open(); }
+  const back = () => { if (running) { running = null; stage.openAt = 0; say(); } else if (stage.mode === 'menu' && stage.page === 'icon' && fromHome) toFace(); else if (stage.mode === 'menu') stage.page === 'settings' ? home() : settings(1); };
+  function ok() { if (running) return back(); if (stage.mode === 'menu') return stage.lines[stage.line].ok(); if (stage.selected === FACE) return facePage(true); if (stage.selected >= APPS.length) press2((stage.buttons[stage.selected - APPS.length] || {}).does); else open(); }
+  /** The buttons of a row. What only a TV has is a page that says so. */
+  function press2(what) {
+    if (what === 'light') { const was = stage; dark.has(at) ? dark.delete(at) : dark.add(at); return wear(at, true).then(() => { if (stage !== was) Object.assign(stage, { selected: was.selected, lastApp: was.lastApp, grow: was.grow, scroll: was.scroll }); say(); }); }
+    if (what === 'inputs' || what === 'store') { const name = stage.name(stage.selected), t = sheet(480, 270), g = t.getContext('2d'); g.fillStyle = '#23262e'; g.fillRect(0, 0, 480, 270); g.fillStyle = '#fff'; g.font = '700 44px Roboto,system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(name, 240, 140); running = { app: { name, picture: t }, at: 0 }; return told(name + ' opens here'); }
+    stage.glide = 0; settings();
+  }
   function choose(i, way) { stage.choose(i, performance.now(), way); play(way > 0 ? 'forward' : 'back', .28); say(); }
   function arrow(key, held) {
     const down = key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0, side = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0, s = stage.skin, a = s.apps, n = APPS.length, from = stage.selected, list = a.layout === 'list'; if (running) return;
-    if (stage.mode === 'menu') { if (down) { stage.line = mod(stage.line + down, stage.lines.length); say(); } else if (stage.lines[stage.line].step) stage.lines[stage.line].step(side); return; }
+    if (stage.mode === 'menu') { if (stage.faces) { const to = stage.line + side + down * (stage.faces.length > 9 ? 4 : 3); if (stage.lines[to]) { stage.line = to; play('forward', .28); say(); } return; } if (down) { stage.line = mod(stage.line + down, stage.lines.length); say(); } else if (stage.lines[stage.line].step) stage.lines[stage.line].step(side); return; }
     if (s.settingsButton && !held) {
       const below = !a.dock && s.settingsButton.y > a.y, way = below ? 1 : -1, there = list ? side > 0 : down === way, leave = list ? side < 0 : down === -way, edge = a.layout !== 'grid' || (below ? Math.floor(from / a.columns) === Math.floor((n - 1) / a.columns) : from < a.columns);
-      if (from === n) { if (leave) choose(stage.lastApp, -1); return; } if (there && edge) { stage.lastApp = from; return choose(n, 1); }
+      if (from === FACE) { if (down > 0) choose(stage.lastApp, 1); return; }
+      if (down < 0 && below && !list && from < (a.layout === 'grid' ? Math.min(a.columns, n) : n) && s.decorations.some(d => d.choices && d.choices.length && (d.on || 'home') !== 'settings' && d.y < a.y)) { stage.lastApp = from; return choose(FACE, -1); }
+      if (from >= n) { if (leave) choose(stage.lastApp, -1); else if (side && !list) { const to = clamp(from + side, n, n + Math.max(stage.buttons.length - 1, 0)); if (to !== from) { lastButton = to - n; choose(to, side); } } return; } if (there && edge) { stage.lastApp = from; return choose(n + Math.min(lastButton, Math.max(stage.buttons.length - 1, 0)), 1); }
     }
     const count = n + (s.settingsButton ? 0 : 1); if (from >= count) return; let to = from; if (list ? down : side) { const d = list ? down : side; to = list && !held ? mod(from + d, count) : clamp(from + d, 0, count - 1); }
     else if (a.layout === 'grid' && down) { const row = Math.floor(from / a.columns) + down; if (row >= 0 && row <= Math.floor((count - 1) / a.columns)) to = Math.min(from + down * a.columns, count - 1); } if (to !== from) choose(to, to > from ? 1 : -1);
@@ -366,7 +399,7 @@ function tryOn(canvas, skins, { told = () => {}, worn = () => {}, failed = () =>
   const calm = matchMedia('(prefers-reduced-motion: reduce)'); let drawnAt = 0;
   (function frame(now) {
     requestAnimationFrame(frame); if (!stage || !seen || calm.matches && now - drawnAt < 250 && now - lastKey > 1200) return; drawnAt = now;
-    if (running && now > running.at) { c.drawImage(running.app.picture, 0, 0, 1920, 1080); c.fillStyle = '#000000b0'; c.fillRect(0, 950, 1920, 130); c.fillStyle = '#fff'; c.font = '600 40px Roboto,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('On your TV the real app opens here. Press Back.', 960, 1030); c.textAlign = 'left'; return; }
+    if (running && now > running.at) { c.drawImage(running.app.picture, 0, 0, 1920, 1080); c.fillStyle = '#000000b0'; c.fillRect(0, 950, 1920, 130); c.fillStyle = '#fff'; c.font = '600 40px Roboto,system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('On your TV the real one opens here. Press Back.', 960, 1030); c.textAlign = 'left'; return; }
     stage.draw(c, now, ...time());
   })(performance.now());
   wear(0, true);

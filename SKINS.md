@@ -31,7 +31,7 @@ Or over adb:
 
 | Where | What |
 |---|---|
-| top level | **name**, `screen` (`"16:9"` or `"4:3"`), `font` (`"sans"` or a .ttf/.otf file), `uppercase` (true/false), `settingsName` |
+| top level | **name**, `screen` (`"16:9"` or `"4:3"`), `font` (`"sans"` or a .ttf/.otf file), `uppercase` (true/false), `settingsName`, `version` (your own number for the skin, such as `"1.0"`; a higher one is an update, see the end of this page; needs Skinny Launcher 1.0.1) |
 | **background** | `color`, `image`, `shade` (0-1, darkens the lower half), `videos` (list of tapes, see below), `onMove` (`"wind"`), `shadeLeft` (0-1, darkens the left of a tape), `scene` (a moving picture, see below) |
 | `clock`, `date` | **x**, **y**, **size**, **color**, `weight` (100-900, only for `"sans"`), `align` (`"left"`, or `"right"`: then x is the right edge), `shadow` (a colour), `blink` (true: the clock's colon blinks) |
 | `status` | the same as `clock`, plus the words shown: `idle`, `forward`, `back` |
@@ -40,7 +40,7 @@ Or over adb:
 | apps, list | **rowHeight**, **size**, `numbers` (true: 1-9 and 0 in front, and the number keys open apps) |
 | **selected** | `color`, `background`, `border`, `borderWidth`, `grow` (1-2, tiles only) |
 | `picture` | a large picture of the chosen app: **x**, **y**, **width**, `corner`, `border`, `borderWidth` |
-| `settingsButton` | a Settings button of its own instead of a place among the apps. Reached with Up or Down from a row or grid, depending on where it stands (always Up with a `dock`), and with Right from a list. **x**, **y**, **size**, **color**, `background`, **selected**, `corner` (round without it), `image` (your own icon, painted in `color`), `textSize` (writes the name next to the icon) |
+| `settingsButton` | a Settings button of its own instead of a place among the apps. Reached with Up or Down from a row or grid, depending on where it stands (always Up with a `dock`), and with Right from a list. **x**, **y**, **size**, **color**, `background`, **selected**, `corner` (round without it), `image` (your own icon, painted in `color`), `textSize` (writes the name next to the icon), `buttons` (a row of buttons, see below), `gap`, `names` (**size**, `color`: the name under the chosen button) |
 | `icons`, `decorations`, `animations` | your own app pictures, pictures and words anywhere, and how things move: see below |
 | **menu** | how Settings looks: **x**, **y**, **width**, **rowHeight**, **size**, **color**, `corner`, `background` (covers the screen), **title** (like `clock`), **selected** |
 | credits | who made what, shown in Settings under **Skin credits**: `{ "Creator": "your name", "Font": "its maker" }`. Any words you like, up to about 20 letters each side. Name everyone whose picture, font, sound or video you use |
@@ -49,6 +49,10 @@ Or over adb:
 | `sounds` | `forward`, `back`, `open`: short .wav or .ogg files. Keep `forward` and `back` under 0.1 s, soft and without echo: they play on every press, and the launcher turns them down when someone flips fast. `open` plays when an app starts and can be about a second |
 
 Settings is always there: at the end of the apps, or as `settingsButton`. A skin cannot hide it.
+
+**A row of buttons** (needs Skinny Launcher 1.0.1): `settingsButton.buttons` is a list, the first one stands at `x`, `gap` is the room between them. Each has **does**, `image` (a white icon on a see-through background, painted in `color`) and `color`. `does` is one of `inputs` (HDMI and the like), `store` (the app store), `skins`, `light` (switches between light and dark) and `settings`, which must be in the list. A button the TV has no use for is left out, and the rest stay in the middle.
+
+**Light and dark** (needs Skinny Launcher 1.0.1): `dark` holds only what changes in the dark, written like the rest of the skin: `"dark": { "background": { "color": "#2d2d2d" }, "clock": { "color": "#ffffff" } }`. A list, such as `decorations` or `buttons`, is replaced as a whole. The choice is also in Settings, under Colours.
 
 `examples/Space Arcade` uses all of the next four parts.
 
@@ -70,6 +74,7 @@ Draw them 16:9, 640 x 360 is plenty (or in the `shape` of your tiles). See-throu
 
 - `image`: `width`, `height` (one is enough, the other follows), `sharp` (true: no smoothing, for pixel art), `frames` (how many pictures stand under each other in the file), `fps`.
 - `text`: `size`, `color`, `weight`, `font`, `room` (the most width it may take). `{app}` becomes the name of the chosen app, `{time}` and `{date}` the time and the date.
+- `choices`: up to 12 pictures the owner of the TV can pick from in Settings, under Icon, such as `["cat.png", "fox.png"]`. `image` is the one shown first and must be in the list. When it stands above a row or grid with a `settingsButton` below, Up reaches it and OK opens the pictures. Square pictures of about 320 x 320 look best; the file name is the name people see. Only one decoration can have them (needs Skinny Launcher 1.0.1).
 - both: `align` (`"left"`, `"center"`, `"right"`: what `x` means), `solid` (0-1), `front` (true: over the apps instead of behind them), `on` (`"home"`, `"settings"` or `"both"`), `blink` (seconds from one blink to the next), `wave` and `waveSeconds` (floats up and down this far, this slowly).
 
 ## Animations
@@ -143,3 +148,7 @@ TVs have little room, so there are limits: 25 MB for a skin, 300 MB for a video 
 Copying over adb skips that step, so make the tape yourself (every frame must be a key frame):
 
     ffmpeg -i in.mp4 -t 60 -an -vf "fps=25,crop=ih*4/3:ih,scale=480:360" -c:v libx264 -g 1 -crf 26 -pix_fmt yuv420p tape.mp4
+
+## Sharing and updating
+
+Put the skin in a public GitHub repository of your own and [add it to the skin library](https://github.com/hertn/skinny-launcher-skins/issues/new?template=add-skin.yml). To update it, change it on GitHub and raise `version` in `skin.json`, for example from `"1.0"` to `"1.1"`. The library looks every night. TVs with Skinny Launcher 1.0.1 or later that got the skin from the library then show "Update available" in Settings. Without a higher `version` nobody is told.

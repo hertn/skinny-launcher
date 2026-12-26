@@ -31,6 +31,16 @@ class SkinTest {
     @Test fun iconOutsideTheSkinIsRefused() = assertTrue(error(arcadeText.replace("\"tv.png\"", "\"../tv.png\"")).contains("\"icons.app.iptv\" must be the name of a file"))
     @Test fun decorationIsAPictureOrWords() = assertTrue(error(arcadeText.replace("\"image\": \"ship.png\"", "\"text\": \"x\", \"image\": \"ship.png\"")).contains("not both"))
     @Test fun skinsWithoutTheNewPartsStayAsTheyWere() { val s = Skin.parse(sample); assertEquals("none", s.animations.open); assertEquals("", s.animations.move); assertEquals(0L, s.animations.openMs); assertTrue(s.icons.isEmpty() && s.decorations.isEmpty()) }
+    private val lit = sample.replace("\"settingsButton\": {", "\"dark\": { \"background\": { \"color\": \"#222222\", \"image\": \"night.jpg\" }, \"clock\": { \"color\": \"#ff0000\" } },\n  \"settingsButton\": { \"buttons\": [ { \"does\": \"light\", \"image\": \"moon.png\" }, { \"does\": \"settings\" } ],")
+    @Test fun darkChangesOnlyWhatItSays() {
+        val light = Skin.parse(lit); val dark = Skin.parse(lit, true)
+        assertTrue(light.hasDark && !light.isDark && dark.hasDark && dark.isDark && !Skin.parse(sample, true).isDark)
+        assertEquals(0xFFFF0000.toInt(), dark.clock!!.color); assertEquals(150f, dark.clock!!.size); assertEquals(-1, light.clock!!.color); assertEquals(.55f, dark.shade)
+        for (s in listOf(light, dark)) assertTrue(s.files.containsAll(listOf("wallpaper.jpg", "night.jpg", "moon.png")))
+        assertEquals(listOf("light", "settings"), dark.settingsButton!!.buttons.map { it.does })
+    }
+    @Test fun mistakesInDarkAreFound() { assertEquals("In \"dark\": \"clock.color\" must be a colour like #ffe94a or #ffe94acc", error(lit.replace("#ff0000", "red"))); assertTrue(error(lit.replace("{ \"color\": \"#ff0000\"", "{ \"colr\": 1")).contains("\"clock.colr\" is not something")) }
+    @Test fun settingsCannotBeLeftOut() = assertTrue(error(lit.replace(", { \"does\": \"settings\" }", "")).contains("needs one that does \"settings\""))
     @Test fun coloursAreReadLikeOnTheWeb() = assertEquals(0xCCFFFFFF.toInt(), Skin.parse(sample).date!!.color)
     @Test fun wrongColourNamesTheLine() = assertEquals("Line 5: \"date.color\" must be a colour like #ffe94a or #ffe94acc",
         error(sample.replace("#ffffffcc\" },\n  \"apps", "white\" },\n  \"apps")))
@@ -61,6 +71,11 @@ class SkinTest {
         fill(40, 60, 60, 60); for (k in 0..5) fill(130 + k * 20, 75, 14, 30); fill(300, 10, 4, 4)
         val logo = Logo(px, w, 180); assertEquals(listOf(40, 60, 100, 120), listOf(logo.left, logo.top, logo.right, logo.bottom)); assertEquals(0, logo.ink[12 * w + 302])
         val plain = Logo(IntArray(w * 180) { -1 }, w, 180); assertEquals(listOf(0, 0, w, 180), listOf(plain.left, plain.top, plain.right, plain.bottom))
+    }
+    @Test fun choicesAreFilesAndHoldTheFirstPicture() {
+        fun with(d: String) = sample.trimEnd().removeSuffix("}") + ", \"decorations\": [{ \"image\": \"a.png\", \"x\": 1, \"y\": 1, \"choices\": [$d] }] }"
+        val skin = Skin.parse(with("\"a.png\", \"b.png\"")); assertEquals(listOf("a.png", "b.png"), skin.choices); assertTrue("b.png" in skin.files)
+        assertTrue(error(with("\"b.png\"")).contains("must be one of them"))
     }
     @Test fun brokenJsonIsReported() = assertTrue(error("{\n\"name\": \"x\"\n\"screen\": 1}").contains("not valid"))
     @Test fun filesOutsideTheSkinAreRefused() = assertTrue(error(sample.replace("wallpaper.jpg", "../../secret")).contains("name of a file"))

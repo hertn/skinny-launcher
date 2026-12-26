@@ -109,8 +109,8 @@ class SkinShelf(private val context: Context) {
     fun name(id: String): String = try { org.json.JSONObject(open(id, "skin.json").use { it.readBytes().decodeToString() }).getString("name") }
         catch (e: java.io.IOException) { id.removePrefix("my/") } catch (e: org.json.JSONException) { id.removePrefix("my/") }
 
-    fun load(id: String): Skin {
-        val skin = Skin.parse(open(id, "skin.json").use { it.readBytes().decodeToString() })
+    fun load(id: String, dark: Boolean = false): Skin {
+        val skin = Skin.parse(open(id, "skin.json").use { it.readBytes().decodeToString() }, dark)
         skin.files.forEach { f -> try { open(id, f).close() } catch (e: java.io.IOException) { throw SkinError("The file \"$f\" is not in the skin folder") } }
         return skin
     }

@@ -1,5 +1,5 @@
 {
-  "name": "Snowy Village", "font": "pixel.ttf", "uppercase": true,
+  "name": "Snowy Village", "version": "1.0", "font": "pixel.ttf", "uppercase": true,
   "background": {
     "color": "#070b26",
     "scene": { "width": 480, "height": 270, "step": 36, "snow": 6, "things": [

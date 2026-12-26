@@ -11,7 +11,7 @@
   <a href="https://ko-fi.com/hertn"><img src="https://img.shields.io/badge/support-%E2%9D%A4%20Ko--fi-ff5e5b?style=flat&amp;labelColor=15181e&amp;logo=kofi&amp;logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
-An Android TV and Google TV launcher with real skins. Most TV launchers let you change the wallpaper, the colours and the icons. Here a skin changes all of it: layout, background, font, colours, sounds and animations. Three skins come with it, and you can make your own with a text file and some pictures.
+An Android TV launcher with real skins. Most TV launchers let you change the wallpaper, the colours and the icons. Here a skin changes all of it: layout, background, font, colours, sounds and animations. Three skins come with it, and you can make your own with a text file and some pictures.
 
 > **100% vibe coded.** Every line of this app was written by AI (Claude) from plain-language instructions. I don't write code myself, so expect rough edges, and use it at your own risk.
 

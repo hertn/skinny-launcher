@@ -12,7 +12,7 @@
               "selected": { "color": "#161616", "background": "#ffe94a" } },
   "options": { "x": 700, "y": 188, "width": 620, "background": "#000000cc", "border": "#ffffff", "borderWidth": 5 },
   "effects": { "scanlines": 5, "static": 5, "fringe": 2, "roundScreen": 46, "squiggle": true },
-  "animations": { "open": "zoom" },
+  "animations": { "open": "static" },
   "sounds": { "forward": "click.wav", "back": "click.wav", "open": "spinup.wav" },
   "credits": { "Creator": "hertn", "Fireworks": "Steven Pavlov", "Funfair": "R-E-AL", "Videos, edited": "CC BY-SA 3.0", "Tape sounds": "Sound Effect Reaction", "Font": "Peter Hull" }
 }

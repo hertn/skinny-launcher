@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1
+
+- Snowy Village has 8-bit sounds
+- Pick what the top shelf shows for an app: hold OK on the app, then Top shelf
+- VCR opens apps with TV static instead of the zoom
+- Skins can use it too: `"open": "static"`
+
 ## 1.0.1
 
 - Skins can have a row of buttons: inputs, app store, skins, light or dark, and settings

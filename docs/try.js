@@ -318,6 +318,7 @@ class Stage {
   opening(now) {
     if (!this.openAt) return; const s = this.skin, c = this.c, sw = this.sw, z = this.opens(now), how = s.animations.open;
     if (how === 'fade') { c.fillStyle = `rgba(0,0,0,${z})`; c.fillRect(0, 0, sw, 1080); }
+    else if (how === 'static') { c.imageSmoothingEnabled = false; c.globalAlpha = Math.min(1, z * 4); c.drawImage(NOISE, Math.random() * 96 | 0, Math.random() * 166 | 0, 160, 90, 0, 0, sw, 1080); c.globalAlpha = 1; c.imageSmoothingEnabled = true; }
     else if (how === 'off') { const a = Math.min(1, z / .6) ** 2, b = clamp((z - .6) / .4, 0, 1), half = 540 * (1 - a) + 3, side = sw / 2 * b * b; c.fillStyle = '#000'; c.fillRect(0, 0, sw, 540 - half); c.fillRect(0, 540 + half, sw, 1080); c.fillRect(0, 0, side, 1080); c.fillRect(sw - side, 0, side, 1080); if (b < 1) { c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(side, 540 - half, sw - 2 * side, 2 * half); } }
     else if (how === 'zoom' && !s.picture && s.apps.layout !== 'list' && this.selected < APPS.length) { const e = 1 - (1 - z) ** 3, [x, y, w, h] = this.tile; this.picture(this.selected, x * (1 - e), y * (1 - e), w + (sw - w) * e, h + (1080 - h) * e, s.apps.corner * (1 - e)); }
   }

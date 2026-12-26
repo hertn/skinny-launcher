@@ -33,5 +33,6 @@
              "title": { "x": 178, "y": 150, "size": 64, "color": "#ffd23b" },
              "selected": { "color": "#1a1440", "background": "#ffd23b" } },
   "options": { "x": 1000, "y": 300, "width": 640, "background": "#0a0c2cf0", "border": "#ffd23b", "borderWidth": 8 },
+  "sounds": { "forward": "forward.wav", "back": "back.wav", "open": "open.wav" },
   "credits": { "Creator": "hertn", "Font": "Cody Boisclair" }
 }

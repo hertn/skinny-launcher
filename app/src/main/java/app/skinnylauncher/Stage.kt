@@ -128,10 +128,11 @@ class Stage(context: Context) : View(context) {
             p.shader = LinearGradient(0f, 0f, sw * .62f, 0f, 0x90000000.toInt(), 0, Shader.TileMode.CLAMP); c.drawRect(0f, 0f, sw * .62f, 1080f, p); p.shader = null
             c.restore()
         }
-        if (style == "static" && f < 1) { src.set(0, 0, 160, 90); src.offset((Math.random() * 96).toInt(), (Math.random() * 166).toInt()); r.set(0f, 0f, sw, 1080f); hard.alpha = (sin(f * Math.PI) * 235).toInt(); c.drawBitmap(noise, src, r, hard); hard.alpha = 255 }
+        if (style == "static" && f < 1) { static(c, sw, (sin(f * Math.PI) * 235).toInt()) }
         return fade() < 1f || (poster?.picture != null && SystemClock.uptimeMillis() - posterAt < 1400)
     }
 
+    private fun static(c: Canvas, sw: Float, solid: Int) { src.set(0, 0, 160, 90); src.offset((Math.random() * 96).toInt(), (Math.random() * 166).toInt()); r.set(0f, 0f, sw, 1080f); hard.alpha = solid; c.drawBitmap(noise, src, r, hard); hard.alpha = 255 }
     private val noise by lazy { val rnd = java.util.Random(7); Bitmap.createBitmap(IntArray(256 * 256) { val v = rnd.nextInt(200) + 20; (255 shl 24) or (v shl 16) or (v shl 8) or v }, 256, 256, Bitmap.Config.ARGB_8888) }
 
     /** Gives the picture of a show once it is loaded. */
@@ -462,6 +463,7 @@ class Stage(context: Context) : View(context) {
         if (openAt == 0L) return false
         val z = ((now - openAt) / s.animations.openMs.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f); p.shader = null; p.style = Paint.Style.FILL
         when (s.animations.open) {
+            "static" -> { static(c, sw, (z * 4 * 255).toInt().coerceAtMost(255)); return true }   // like changing the channel, until the app is there
             "fade" -> { p.color = (z * 255).toInt() shl 24; c.drawRect(0f, 0f, sw, 1080f, p) }
             "off" -> {   // an old TV going off: down to a line, then to a dot
                 val a = (z / .6f).coerceAtMost(1f).let { it * it }; val b = ((z - .6f) / .4f).coerceIn(0f, 1f); val half = 540 * (1 - a) + 3; val side = sw / 2 * b * b

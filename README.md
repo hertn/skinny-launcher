@@ -22,15 +22,15 @@ An Android TV and Google TV launcher with real skins. Most TV launchers let you 
 <table>
   <tr>
     <td width="50%" align="center" valign="top"><img src="docs/vcr.jpg" width="100%" alt="The VCR skin: a numbered list of apps in an old video recorder font over a paused home video of a funfair ride, with the chosen app in a frame"><br><b>VCR</b></td>
-    <td width="50%" align="center" valign="top"><img src="docs/village.jpg" width="100%" alt="The Snowy Village skin: a pixel-art village at night with fairy lights, a Christmas tree, a train and Santa crossing the moon, with six apps in snowy window frames"><br><b>Snowy Village</b></td>
+    <td width="50%" align="center" valign="top"><img src="docs/village.jpg" width="100%" alt="The Snowy Village skin: a pixel-art village at night with fairy lights, a Christmas tree and Santa crossing the moon, with six apps in snowy window frames"><br><b>Snowy Village</b></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top"><img src="docs/arcade.jpg" width="100%" alt="The Space Arcade skin: a ringed planet, a rocket, a UFO and little aliens in pixel art, with the words Player 1 Select above a row of apps"><br><b>Space Arcade, an example skin</b></td>
-    <td width="50%" align="center" valign="top"><img src="docs/standard.jpg" width="100%" alt="The Standard skin: a calm blue and purple background, the name of the chosen app, and a glass panel with six apps along the bottom"><br><b>Standard</b></td>
+    <td width="50%" align="center" valign="top"><img src="docs/standard.jpg" width="100%" alt="The Standard skin: a row of film posters over a blue glow, and a glass panel with six apps along the bottom, Stremio chosen"><br><b>Standard</b></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top"><img src="docs/flip.jpg" width="100%" alt="Settings in the Standard skin: Snowy Village is being looked at, with a preview of it on the left, dots under it, and the line Press OK to use"><br><b>Flipping through skins</b></td>
-    <td width="50%" align="center" valign="top"><img src="docs/grid.jpg" width="100%" alt="All apps in the Standard skin: a glass panel with the first six apps on top and more rows below, with LiteTV chosen"><br><b>All apps</b></td>
+    <td width="50%" align="center" valign="top"><img src="docs/grid.jpg" width="100%" alt="All apps in the Standard skin: a glass panel with the first six apps on top and more below, with YouTube chosen"><br><b>All apps</b></td>
   </tr>
 </table>
 
@@ -42,7 +42,7 @@ Standard, Snowy Village and VCR come with the app. Space Arcade and Teletext are
 - Send skins and videos from a phone (scan the code on the TV) or a computer (drag and drop). A skin with a mistake is refused, with the reason and the line
 - Your own videos behind the menu, in skins that use one, like VCR. The TV turns the first two minutes into a small copy and deletes the original
 - The Standard skin shows films and series offered by your apps, such as Jellyfin or Stremio. The TV asks once for permission
-- Hold OK on an app to open, move, hide or uninstall it
+- Hold OK on an app to open, move, hide or uninstall it, or to pick what it shows on the top shelf
 - The Standard skin draws nothing while you do nothing
 - If a skin ever stops the launcher, it starts again with the Standard skin
 - Skins from the skin library can be updated on the TV: Settings shows "Update available"
@@ -71,7 +71,7 @@ Some TVs do not let you change the home screen. Skinny Launcher still works ther
 | --- | --- |
 | Arrows | Move. Hold to go faster |
 | OK | Open the app |
-| Hold OK / Menu | Open, Move, Hide, App info, Uninstall |
+| Hold OK / Menu | Open, Move, Top shelf, Hide, App info, Uninstall |
 | Back | One step back in menus |
 | 0-9 | Open an app by its number, in skins with numbers |
 

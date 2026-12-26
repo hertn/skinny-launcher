@@ -192,7 +192,7 @@ class Extra(b: Block, plain: Int) { val does = b.str("does", null, "inputs", "st
 class Animations(b: Block) {
     val move = b.str("move", "", "instant", "smooth", "bouncy", "steps"); val moveSpeed = b.num("moveSpeed", 1f, .25f, 4f)
     val selected = b.str("selected", "none", "none", "pulse", "glow", "float", "shake"); val selectedSpeed = b.num("selectedSpeed", 1f, .25f, 4f)
-    val open = b.str("open", "none", "none", "fade", "zoom", "off"); private val openSpeed = b.num("openSpeed", 1f, .25f, 4f)
+    val open = b.str("open", "none", "none", "fade", "zoom", "off", "static"); private val openSpeed = b.num("openSpeed", 1f, .25f, 4f)
     val background = b.str("background", "fade", "cut", "fade", "slide", "static"); private val backgroundSpeed = b.num("backgroundSpeed", 1f, .25f, 4f)
     val openMs = if (open == "none") 0L else (420 / openSpeed).toLong(); val backgroundMs = if (background == "cut") 1f else 600 / backgroundSpeed
 }

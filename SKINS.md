@@ -85,7 +85,7 @@ Draw them 16:9, 640 x 360 is plenty (or in the `shape` of your tiles). See-throu
 |---|---|
 | `move`, `moveSpeed`: going to another app | `"instant"`, `"smooth"`, `"bouncy"`, `"steps"` (in jumps, like an old game). In a list, the bar slides |
 | `selected`, `selectedSpeed`: the chosen app | `"none"`, `"pulse"`, `"glow"` (in the colour of its border), `"float"`, `"shake"` (once, when it is chosen) |
-| `open`, `openSpeed`: an app opens | `"none"`, `"fade"`, `"zoom"`, `"off"` (like an old TV going off) |
+| `open`, `openSpeed`: an app opens | `"none"`, `"fade"`, `"zoom"`, `"off"` (like an old TV going off), `"static"` (like changing the channel, needs Skinny Launcher 1.1) |
 | `background`, `backgroundSpeed`: other artwork in the `shelf` | `"cut"`, `"fade"`, `"slide"`, `"static"` |
 
 `pulse`, `glow`, `float` and moving decorations keep the TV drawing all the time. Use few big ones. With `"move": "steps"` everything moves 15 times a second instead of 30, which suits pixel art and is half the work for the TV.
@@ -151,4 +151,4 @@ Copying over adb skips that step, so make the tape yourself (every frame must be
 
 ## Sharing and updating
 
-Put the skin in a public GitHub repository of your own and [add it to the skin library](https://github.com/hertn/skinny-launcher-skins/issues/new?template=add-skin.yml). To update it, change it on GitHub and raise `version` in `skin.json`, for example from `"1.0"` to `"1.1"`. The library looks every night. TVs with Skinny Launcher 1.0.1 or later that got the skin from the library then show "Update available" in Settings. Without a higher `version` nobody is told.
+Put the skin in a public GitHub repository of your own and [add it to the skin library](https://github.com/hertn/skinny-launcher-skins/issues/new?template=add-skin.yml). To update it, change it on GitHub and raise `version` in `skin.json`, for example from `"1.0"` to `"1.1"`. The library looks every night. TVs with Skinny Launcher 1.0.1 or later that got the skin from the library then show "Update available" in Settings. Without a higher `version` nobody is told. A `screenshot.jpg` next to `skin.json` (your skin on a TV, 16:9, up to 1920 dots wide and 1 MB) is shown in the library instead of a drawn picture.

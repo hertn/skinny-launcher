@@ -94,7 +94,7 @@ class MainActivity : Activity() {
 
     private val shows by lazy { Shows(this) }; private val artist = Executors.newSingleThreadExecutor()
     private val art by lazy { Art(this, shows) { main.post { pictureCame() } } }
-    private var offered: Map<String, List<Show>> = emptyMap(); private var showAt = 0; private var showOf = ""
+    private var everything: Map<String, List<Pair<Int, Show>>> = emptyMap(); private var offered: Map<String, List<Show>> = emptyMap(); private var showAt = 0; private var showOf = ""
     private val posters = android.util.LruCache<String, Poster>(2); private val glows = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
     private fun chosenApp() = stage.apps.getOrNull(if (stage.selected < stage.apps.size) stage.selected else stage.lastApp)
     private fun offers() = chosenApp()?.let { offered[it.id] } ?: emptyList()
@@ -102,8 +102,8 @@ class MainActivity : Activity() {
     private fun loadShows() {
         if (stage.skin?.shelf == null) return
         if (!shows.allowed() && !prefs.getBoolean("askedShows", false)) { prefs.edit().putBoolean("askedShows", true).apply(); requestPermissions(arrayOf(Shows.PERMISSION), 2) }
-        artist.execute { val found = shows.load(); main.post {
-            offered = found; art.forgive(); if (!stage.inShelf) turnTo(showAt)
+        artist.execute { val all = shows.load(); main.post {
+            val found = all.mapValues { (app, l) -> Shows.chosen(l, prefs.getString("shelf/$app", null)) }; everything = all; offered = found; art.forgive(); if (!stage.inShelf) turnTo(showAt)
             // the first row's posters are fetched ahead, so they are there when the arrows arrive
             chosenApp()?.let { a -> found[a.id]?.let { art.want(it.take(7)) } }; stage.apps.take(stage.skin?.apps?.columns ?: 0).forEach { a -> found[a.id]?.let { art.want(it.take(7)) } }
         } }
@@ -420,9 +420,20 @@ class MainActivity : Activity() {
         menu(Mode.MENU, "Hidden apps", items + Item(Line("Back")) { back() })
     }
 
-    private fun options(app: App) = menu(Mode.OPTIONS, app.name, listOf(
+    /** Which of the app's rows the shelf shows. */
+    private fun rowsOf(app: App) = if (stage.skin?.shelf == null) emptyList() else everything[app.id].orEmpty().map { it.second.section }.filter { it.isNotEmpty() }.distinct().takeIf { it.size > 1 }.orEmpty()
+    private fun shelfPage(app: App) {
+        val rows = listOf<String?>(null) + rowsOf(app); val now = prefs.getString("shelf/${app.id}", null)
+        menu(Mode.OPTIONS, "Top shelf", rows.map { row -> Item(Line(row ?: "Everything")) {
+            prefs.edit().putString("shelf/${app.id}", row).apply(); offered = offered + (app.id to Shows.chosen(everything[app.id].orEmpty(), row))
+            stage.mode = Mode.LIST; stage.firstPoster(); turnTo(0)
+        } } + Item(Line("Back")) { back() }, maxOf(0, rows.indexOf(now)))
+    }
+
+    private fun options(app: App) = menu(Mode.OPTIONS, app.name, listOfNotNull(
         Item(Line("Open")) { stage.mode = Mode.LIST; launch() },
         Item(Line("Move")) { stage.mode = Mode.MOVE; stage.invalidate() },
+        if (rowsOf(app).isEmpty()) null else Item(Line("Top shelf")) { shelfPage(app) },
         Item(Line("Hide")) { library.hidden = library.hidden + app.id; stage.mode = Mode.LIST; showApps(null) },
         Item(Line("App info")) { stage.mode = Mode.LIST; open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.id}"))) },
         Item(Line("Uninstall")) { stage.mode = Mode.LIST; open(Intent(Intent.ACTION_DELETE, Uri.parse("package:${app.id}"))) },

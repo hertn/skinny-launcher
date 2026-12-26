@@ -23,8 +23,8 @@ class Poster(val key: String, val picture: Bitmap?, val frost: Bitmap, val title
 class Shows(private val context: Context) {
     fun allowed() = context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
 
-    /** Slow: call off the main thread. By app, in the app's own order. */
-    fun load(): Map<String, List<Show>> {
+    /** Slow: call off the main thread. Everything each app offers, with how much it matters. */
+    fun load(): Map<String, List<Pair<Int, Show>>> {
         if (!allowed()) return emptyMap()
         val found = ArrayList<Pair<Int, Show>>(); val names = HashMap<String, String>()
         try {
@@ -39,7 +39,7 @@ class Shows(private val context: Context) {
                 }
             }
         } catch (e: RuntimeException) { Log.w("shows", "the TV's list cannot be read", e) }   // some TVs have no such list, or a broken one
-        return found.groupBy { it.second.app }.mapValues { (_, l) -> onlyPosters(l) { it.second.shape }.groupBy { it.second.section }.values.flatMap { s -> s.sortedByDescending { it.first }.map { it.second }.distinctBy { it.title + it.about }.take(MOST) }.take(3 * MOST) }
+        return found.groupBy { it.second.app }
     }
 
     /** Slow. The picture of a show, not bigger than it needs to be, or null when it cannot be had. */
@@ -68,6 +68,9 @@ class Shows(private val context: Context) {
     } catch (e: java.net.URISyntaxException) { null }
 
     companion object { const val PERMISSION = "android.permission.READ_TV_LISTINGS"; const val MOST = 10
+        /** What the shelf shows of one app: the row the user picked, or everything when there is no such row (any more). */
+        fun chosen(all: List<Pair<Int, Show>>, row: String?) = all.filter { it.second.section == row }.ifEmpty { onlyPosters(all) { it.second.shape } }
+            .groupBy { it.second.section }.values.flatMap { s -> s.sortedByDescending { it.first }.map { it.second }.distinctBy { it.title + it.about }.take(MOST) }.take(3 * MOST)
         /** Some apps mix real posters with screenshots of episodes and pictures of whole libraries. Then only the posters are kept, unless they are the odd ones out. */
         fun <T> onlyPosters(all: List<T>, shape: (T) -> Float): List<T> { val posters = all.filter { shape(it) < 1.2f }; return if (posters.isNotEmpty() && posters.size * 3 >= all.size) posters else all }
         /** Android's own list of poster shapes, by number. */

@@ -1,2 +1,3 @@
 pixel.ttf  Press Start 2P by Cody Boisclair, SIL Open Font License 1.1 (OFL.txt)
 Pictures   drawn for this skin by hertn
+Sounds     made for this skin by hertn

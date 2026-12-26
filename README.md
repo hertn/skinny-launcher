@@ -29,12 +29,16 @@ An Android TV launcher with real skins. Most TV launchers let you change the wal
     <td width="50%" align="center" valign="top"><img src="docs/standard.jpg" width="100%" alt="The Standard skin: a row of film posters over a blue glow, and a glass panel with six apps along the bottom, Stremio chosen"><br><b>Standard</b></td>
   </tr>
   <tr>
+    <td width="50%" align="center" valign="top"><img src="docs/os27.jpg" width="100%" alt="The OS 27 skin: a series fills the screen with its title in its own lettering, over a glass dock with six apps, Stremio chosen"><br><b>OS 27, from the skin library</b></td>
+    <td width="50%" align="center" valign="top"><img src="docs/cc-os27.jpg" width="100%" alt="The control center in the OS 27 skin: glass buttons at the top right over a darkened picture"><br><b>Its control center</b></td>
+  </tr>
+  <tr>
     <td width="50%" align="center" valign="top"><img src="docs/flip.jpg" width="100%" alt="Settings in the Standard skin: Snowy Village is being looked at, with a preview of it on the left, dots under it, and the line Press OK to use"><br><b>Flipping through skins</b></td>
     <td width="50%" align="center" valign="top"><img src="docs/grid.jpg" width="100%" alt="All apps in the Standard skin: a glass panel with the first six apps on top and more below, with YouTube chosen"><br><b>All apps</b></td>
   </tr>
 </table>
 
-Standard, Snowy Village and VCR come with the app. [Space Arcade](https://github.com/hertn/space-arcade) and [Teletext](https://github.com/hertn/teletext) are in the [skin library](https://hertn.github.io/skinny-launcher-skins/).
+Standard, Snowy Village and VCR come with the app. [OS 27](https://github.com/hertn/os-27), [Space Arcade](https://github.com/hertn/space-arcade), [Teletext](https://github.com/hertn/teletext) and more are in the [skin library](https://hertn.github.io/skinny-launcher-skins/).
 
 ## Features
 
@@ -42,12 +46,13 @@ Standard, Snowy Village and VCR come with the app. [Space Arcade](https://github
 - Send skins and videos from a phone (scan the code on the TV) or a computer (drag and drop). A skin with a mistake is refused, with the reason and the line
 - Your own videos behind the menu, in skins that use one, like VCR. The TV turns the first two minutes into a small copy and deletes the original
 - The Standard skin shows films and series offered by your apps, such as Jellyfin or Stremio. The TV asks once for permission
+- Stremio can also show what is popular and new: hold OK on it, then Top shelf
 - Control center: hold Home in any app for a sleep timer, inputs, sound output and more. It looks and moves like your skin
 - Hold OK on an app to open, move, hide or uninstall it, or to pick what it shows on the top shelf
 - The Standard skin draws nothing while you do nothing
 - If a skin ever stops the launcher, it starts again with the Standard skin
 - Skins from the skin library can be updated on the TV: Settings shows "Update available"
-- Checks GitHub for a new version only when you open its About page, and the skin library for newer skins only when you open Settings with skins from there. No ads, no account and no tracking
+- Checks GitHub for a new version only when you open its About page, and the skin library for newer skins only when you open Settings with skins from there. Stremio's public list of titles is fetched only if you pick a popular or new row. No ads, no account and no tracking
 
 ## Install
 
@@ -94,7 +99,7 @@ Hold Home in any app to get to Wi-Fi, Bluetooth, sound, inputs, a sleep timer an
   </tr>
 </table>
 
-It is off until you turn it on: in Skinny Launcher's Settings choose **Control center**, then **Turn on**, and pick **Skinny Launcher control center** in the list. Android only lets an accessibility service notice the Home button, so it is one. It sees which buttons are pressed on the remote, and nothing of what is on the screen. The first time you open Bluetooth or Sound output, Android asks if Skinny Launcher may use nearby devices: that is for the list of your headphones.
+It is off until you turn it on: in Skinny Launcher's Settings choose **Control center**, then **Turn on**, and pick **Skinny Launcher control center** in the list. Android only lets an accessibility service notice the Home button, so it is one. It sees which buttons are pressed on the remote. With a skin that has glass buttons it also takes one picture of the screen when it opens, to blur it behind them. It keeps and sends nothing. The first time you open Bluetooth or Sound output, Android asks if Skinny Launcher may use nearby devices: that is for the list of your headphones.
 
 Android does not let apps switch Wi-Fi on and off, so that button opens the TV's network page.
 

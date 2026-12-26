@@ -231,6 +231,7 @@ class Stage {
       const on = d.on || 'home'; if (!!d.front !== front || !(on === 'both' || (on === 'settings') === settings)) continue; const t = now / 1000; if (d.blink > 0 && t % d.blink > d.blink / 2) continue;
       const y = d.y + (d.wave > 0 ? Math.sin(t * 2 * Math.PI / (d.waveSeconds || 4)) * d.wave : 0);
       if (d.text) { this.text(d.text.replace('{time}', this.clock).replace('{date}', this.date).replace('{app}', this.selected >= APPS.length && this.selected !== FACE && this.skin.settingsButton?.names ? '' : this.name(this.selected)), d.x, y, d.size || 40, fade(d.color || '#ffffff', d.solid ?? 1), { weight: d.weight, align: d.align, max: d.room, face: d.font }); continue; }
+      if (d.glass) { const k = this.skin.clock, c = this.c; let gx = d.x; if (d.hug && k) { this.wear(k.font, k.weight, k.size); gx = (k.align === 'right' ? k.x - c.measureText(this.clock).width : k.x) - d.hug; } const gw = d.x + d.width - gx, r = d.corner ?? d.height / 2; this.box(gx, y, gw, d.height, r, d.background); if (d.shine) this.box(gx + 1, y + 1, gw - 2, d.height - 2, r - 1, null, d.shine, 1.5); continue; }
       const b = this.skin.images[(d.choices || []).includes(this.picked) ? this.picked : d.image], n = d.frames || 1, h = b.height / n, w2 = d.width || (d.height ? d.height * b.width / h : b.width), h2 = d.height || w2 * h / b.width, x = d.x - (d.align === 'right' ? w2 : d.align === 'center' ? w2 / 2 : 0), c = this.c;
       c.save(); c.imageSmoothingEnabled = !d.sharp; c.globalAlpha *= d.solid ?? 1; c.drawImage(b, 0, mod(Math.floor(t * (d.fps || 4)), n) * h, b.width, h, x, y, w2, h2); c.restore();
       if (d.choices && this.selected === FACE && !settings) { const v = this.skin.settingsButton.selected, g = v.borderGap + v.borderWidth / 2; this.box(x - g, y - g, w2 + 2 * g, h2 + 2 * g, w2 / 2 + g, null, v.border, v.borderWidth); }
@@ -251,15 +252,20 @@ class Stage {
       b.buttons.forEach((one, i) => {
         const on = this.selected === count + i, z = b.size * (on ? b.selected.grow : 1), mx = b.x + i * (b.size + b.gap) + b.size / 2, my = b.y + b.size / 2, d = b.selected.borderGap, k = b.corner * z / b.size, color = one.color || b.color;
         this.box(mx - z / 2, my - z / 2, z, z, k, on && solid(b.selected.background) ? b.selected.background : b.background); if (on) this.box(mx - z / 2 - d, my - z / 2 - d, z + 2 * d, z + 2 * d, k + d, null, b.selected.border, b.selected.borderWidth);
-        if (one.image) this.image(this.tinted(s.images[one.image], color), mx - z / 2, my - z / 2, z, z); else this.gear(mx, my, z * .22, color);
+        if (one.image) this.badge(s.images[one.image], mx, my, z, k, color, one.ownColors); else this.gear(mx, my, z * .22, color);
         if (on && b.names) this.text(this.name(count + i), mx, my + z / 2 + d + b.selected.borderWidth + 10, b.names.size, b.names.color || '#ffffff', { weight: 500, align: 'center', face: b.font });
       }); c.restore(); return;
     }
     c.save(); c.globalAlpha = 1 - this.opened; const on = this.selected === count, z = b.size * (on ? b.selected.grow : 1), mx = b.x + b.size / 2, my = b.y + b.size / 2, color = on ? b.selected.color : b.color; let label = 0;
     if (b.textSize) { this.wear(b.font, 400, b.textSize); label = c.measureText(s.uppercase ? s.settingsName.toUpperCase() : s.settingsName).width + b.size * .25; }
     this.box(mx - z / 2, my - z / 2, z + label, z, b.corner, on ? b.selected.background : b.background, b.selected.border, on ? b.selected.borderWidth : 0);
-    if (b.image) this.image(this.tinted(s.images[b.image], color), mx - z / 2, my - z / 2, z, z, a.pixels > 0); else this.gear(mx, my, z * .29 * (label ? 1.2 : 1), color);
+    const own = (b.choices || []).includes(this.picked) ? this.picked : b.image; if (own) this.badge(s.images[own], mx, my, z, b.corner * z / b.size, color, b.ownColors, a.pixels > 0); else this.gear(mx, my, z * .29 * (label ? 1.2 : 1), color);
     if (label) this.text(s.settingsName, b.x + b.size, b.y + (b.size - b.textSize) / 2 - b.textSize * .02, b.textSize, color, { plain: on, face: b.font }); c.restore();
+  }
+  /** A picture on a button: painted in one colour, or as it is and cut to the button's shape. */
+  badge(b, mx, my, z, corner, color, own, hard) {
+    if (!own) return this.image(this.tinted(b, color), mx - z / 2, my - z / 2, z, z, hard); const c = this.c, k = z / Math.min(b.width, b.height);
+    c.save(); this.round(mx - z / 2, my - z / 2, z, z, corner); c.clip(); this.image(b, mx - b.width * k / 2, my - b.height * k / 2, b.width * k, b.height * k); c.restore();
   }
   tinted(b, color) { const k = b.src + color; if (!this.small.has(k)) { const t = sheet(b.width, b.height), c = t.getContext('2d'); c.drawImage(b, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(0, 0, t.width, t.height); this.small.set(k, t); } return this.small.get(k); }
   gear(x, y, s, color) { const k = 'gear' + color; if (!this.small.has(k)) { const t = sheet(128, 128), g = t.getContext('2d'); g.translate(64, 64); g.fillStyle = color; g.beginPath(); g.arc(0, 0, 43.5, 0, 7); g.fill(); for (let n = 0; n < 4; n++) { g.fillRect(-12.8, -64, 25.6, 128); g.rotate(Math.PI / 4); } g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(0, 0, 20.5, 0, 7); g.fill(); this.small.set(k, t); } this.image(this.small.get(k), x - s, y - s, 2 * s, 2 * s); }
@@ -276,7 +282,7 @@ class Stage {
   tiles(count, now) {
     const s = this.skin, a = s.apps, c = this.c, sw = this.sw, row = a.layout === 'row', px = a.pixels, snap = v => px ? Math.round(v / px) * px : v, h = snap(a.width / a.shape), extra = snap(a.width * a.selected.grow) - a.width, spread = row && a.spread, since = now - this.hopAt, hop = px ? since < 60 ? 3 * px : since < 120 ? px : 0 : 0;
     c.save(); if (!row && !a.dock) { c.beginPath(); const top = a.y - h * (a.selected.grow - 1) / 2 - a.selected.borderWidth - a.selected.borderGap - 4; c.rect(0, top, sw, 1080 - top); c.clip(); }
-    if (a.dock) { const d = a.dock, y = d.y - this.scroll; if (y + d.height > 0) { this.pane(d.x, y, d.width, d.height, d.corner); this.box(d.x, y, d.width, d.height, d.corner, d.background); } }
+    if (a.dock) { const d = a.dock, y = d.y - this.scroll; if (y + d.height > 0) { if (d.glass !== 'clear') this.pane(d.x, y, d.width, d.height, d.corner); this.box(d.x, y, d.width, d.height, d.corner, d.background); if (d.shine) this.box(d.x + 1, y + 1, d.width - 2, d.height - 2, d.corner - 1, null, d.shine, 1.5); } }
     const order = [...Array(count).keys()].sort((p, q) => this.grow[p] - this.grow[q]);
     for (const i of order) {
       const made = spread ? extra * this.grow.slice(0, i).reduce((p, q) => p + q, 0) : 0, x = snap(a.x + (row ? i : i % a.columns) * (a.width + a.gap) + made - (row ? this.scroll : 0)), y = a.y + (row ? 0 : Math.floor(i / a.columns)) * (h + a.rowGap) - (row ? 0 : this.scroll); if (x > sw || x + a.width + extra < 0 || y > 1080 || y + h < 0) continue;
@@ -333,7 +339,7 @@ class Stage {
   }
   faceGrid() {
     const m = this.skin.menu, n = this.faces.length > 9 ? 4 : 3, z = 220, step = 270, left = (this.sw - step * n + step - z) / 2;
-    this.faces.forEach((f, i) => { const x = left + i % n * step, y = 210 + Math.floor(i / n) * step; this.c.drawImage(this.skin.images[f], x, y, z, z); if (i === this.line) this.box(x - 14, y - 14, z + 28, z + 28, z / 2 + 14, null, m.selected.border || m.color, 8); });
+    this.faces.forEach((f, i) => { const x = left + i % n * step, y = 210 + Math.floor(i / n) * step; const b = this.skin.settingsButton; this.c.save(); if (b && b.choices && b.choices.length) { this.round(x, y, z, z, z * Math.min((b.corner ?? b.size / 2) / b.size, .5)); this.c.clip(); } this.c.drawImage(this.skin.images[f], x, y, z, z); this.c.restore(); if (i === this.line) this.box(x - 14, y - 14, z + 28, z + 28, z / 2 + 14, null, m.selected.border || m.color, 8); });
   }
   rows() {
     const m = this.skin.menu, x = m.x, w = m.width, soft = m.corner > 0, pad = soft ? 32 : 18, high = m.rowHeight - (soft ? 8 : 0), top = i => m.y + i * m.rowHeight, chosen = y => this.box(x, y, w, high, m.corner, m.selected.background, m.selected.border, m.selected.borderWidth);
@@ -363,7 +369,7 @@ function tryOn(canvas, skins, { told = () => {}, worn = () => {}, failed = () =>
     const here = stage, want = looking; look(want).then(k => { const shot = sheet(960, 540), g = shot.getContext('2d'), s = new Stage(k, true); s.picked = faces.get(want); g.scale(.5, .5); s.draw(g, 1e5, ...time()); if (stage === here && looking === want) stage.preview = shot; }).catch(e => failed(skins[want], e)); say();
   }
   let fromHome = false; const toFace = () => { fromHome = false; stage.mode = 'home'; say(); };
-  const faceOf = () => stage.skin.decorations.find(d => d.choices && d.choices.length), nameOf = f => { const n = f.replace(/\.[^.]*$/, '').replace(/-/g, ' '); return n[0].toUpperCase() + n.slice(1); };
+  const faceOf = () => [...stage.skin.decorations, stage.skin.settingsButton || {}].find(d => d.choices && d.choices.length), nameOf = f => { const n = f.replace(/\.[^.]*$/, '').replace(/-/g, ' '); return n[0].toUpperCase() + n.slice(1); };
   function facePage(home) { fromHome = home === true; if (fromHome) stage.mode = 'menu'; const all = faceOf().choices; stage.title = 'Icon'; stage.page = 'icon'; stage.preview = null; stage.faces = all; stage.line = Math.max(0, all.indexOf(stage.picked || faceOf().image)); stage.lines = all.map(f => ({ name: nameOf(f), ok: () => { faces.set(at, f); stage.picked = f; fromHome ? toFace() : settings(1); } })); say(); }
   function credits() { stage.title = stage.skin.name + ' credits'; stage.page = 'credits'; stage.line = 0; stage.preview = null; const all = Object.entries(stage.skin.credits); if (stage.skin.version) { if (!all.length) all.push(['Creator', 'Not named']); all.push(['Version', stage.skin.version]); } stage.lines = [...(all.length ? all : [['Creator', 'Not named']]).map(([name, value]) => ({ name, value, ok() {} })), { name: 'Back', ok: () => settings(1) }]; say(); }
   function home() { looking = at; stage.mode = 'home'; say(); }

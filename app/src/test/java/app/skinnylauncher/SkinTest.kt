@@ -35,6 +35,30 @@ class SkinTest {
         assertEquals(1, to(0, 1, 0)); assertEquals(1, to(1, 1, 0)); assertEquals(6, to(6, 1, 0)); assertEquals(6, to(5, 0, 1)); assertEquals(7, to(6, 0, 1)); assertEquals(6, to(7, 0, -1)); assertEquals(-1, to(0, 0, -1)); assertEquals(1, to(-1, 0, 1)); assertEquals(3, to(3, 1, 0, 1))
         assertEquals(6, nextKey(6, 0, 1, 2, 7, true, false)); assertEquals(0, nextKey(0, 0, -1, 2, 7, false, false))
     }
+    private val loose = File("src/test/os27.json").readText()
+    @Test fun looseButtonsKnowTheirPlace() {
+        val s = Skin.parse(loose); val c = s.control; assertEquals(11, c.pieces.size); assertEquals(205f, c.pieces["wifi"]!!.width); assertEquals(46.5f, c.pieces["search"]!!.corner); assertEquals(setOf("search", "controller", "launcher", "profile"), c.extra); assertTrue(s.settingsButton!!.control); assertEquals(12, s.choices.size); assertFalse(c.settings!!.glass)
+        assertTrue(s.apps.dock!!.clear && s.settingsButton!!.ownColors && c.hasGlass && c.pieces["off"]!!.glass); assertFalse(Skin.parse(text("standard")).control.hasGlass); assertEquals("Profile.png", s.firstChoice); assertTrue("robot.png" in s.files)
+        assertTrue(error(loose.replace("\"bluetooth\":     { \"x\": 1646, \"y\": 244 },", "")).contains("no place for \"bluetooth\"")); assertTrue(error(loose.replace("{ \"x\": 1421, \"y\": 356 }", "{ \"x\": 1421 }")).contains("\"controlCenter.pieces.sound.y\" is missing"))
+        assertTrue(error(loose.replace("[\"Profile.png\", ", "[")).contains("must be one of them"))
+    }
+    @Test fun arrowsBetweenLooseButtons() {
+        val c = Skin.parse(loose).control; val names = listOf("wifi", "bluetooth", "sleep", "sound", "controller", "accessibility", "inputs", "search", "off", "launcher", "profile", "settings")
+        val places = names.mapIndexed { i, n -> val l = c.pieces[n] ?: c.settings!!; i to floatArrayOf(l.x, l.y, l.x + l.width, l.y + l.height) }.toMap()
+        fun to(from: String, side: Int, down: Int) = names[nextPiece(names.indexOf(from), side, down, places)]
+        assertEquals("off", to("wifi", -1, 0)); assertEquals("wifi", to("off", 1, 0)); assertEquals("bluetooth", to("wifi", 0, 1)); assertEquals("sleep", to("bluetooth", 0, 1)); assertEquals("off", to("sound", 0, -1)); assertEquals("sound", to("off", 0, 1))
+        assertEquals("search", to("accessibility", 1, 0)); assertEquals("inputs", to("launcher", 1, 0)); assertEquals("launcher", to("sound", 0, 1)); assertEquals("controller", to("launcher", 0, 1)); assertEquals("profile", to("settings", 1, 0)); assertEquals("settings", to("profile", -1, 0)); assertEquals("settings", to("wifi", 0, -1)); assertEquals("wifi", to("settings", 0, 1)); assertEquals("settings", to("settings", 0, -1)); assertEquals("wifi", to("wifi", 1, 0))
+        for (n in names) assertTrue(n, names.any { m -> m != n && listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1).any { (s, d) -> to(m, s, d) == n } })
+    }
+    @Test fun aMissingButtonLeavesNoHole() {
+        val row = mapOf("a" to floatArrayOf(0f, 9f, 5f, 5f), "b" to floatArrayOf(10f, 9f, 5f, 5f), "c" to floatArrayOf(20f, 9f, 5f, 5f), "wide" to floatArrayOf(30f, 9f, 50f, 5f))
+        assertEquals(mapOf("a" to 0f, "c" to 10f, "wide" to 30f), closed(row, setOf("a", "c", "wide"))); assertEquals(20f, closed(row, row.keys)["c"])
+    }
+    @Test fun glassSqueezesTheEdgeOnly() {
+        assertEquals(-76f, lens(0f, 56f, 76f)); assertEquals(56f, lens(56f, 56f, 76f)); assertEquals(80f, lens(80f, 56f, 76f))
+        for (d in 0 until 56) assertTrue(lens(d + 1f, 56f, 76f) > lens(d.toFloat(), 56f, 76f))   // never folds back over itself
+    }
+    @Test fun glassDarkensOverBrightPictures() { assertEquals(0x48101010, readable(0x48101010, .2f)); assertEquals(165, readable(0x48101010, 1f) ushr 24); assertEquals(0x101010, readable(0x48101010, 1f) and 0xFFFFFF) }
     @Test fun sleepTimerGoesRound() { assertEquals(15, nextSleep(0, 1)); assertEquals(30, nextSleep(23, 1)); assertEquals(15, nextSleep(23, -1)); assertEquals(0, nextSleep(120, 1)); assertEquals(120, nextSleep(0, -1)); assertEquals(0, nextSleep(15, -1)) }
     private val arcade = File("../examples/Space Arcade"); private val arcadeText = File(arcade, "skin.json").readText()
     @Test fun shippedSkinsNameTheirMakers() { (dir.listFiles()!!.filter { it.isDirectory }.map { text(it.name) } + arcadeText).forEach { assertEquals("hertn", Skin.parse(it).credits["Creator"]) }; assertTrue(Skin.parse(sample).credits.isEmpty()) }

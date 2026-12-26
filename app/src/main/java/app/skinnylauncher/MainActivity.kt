@@ -30,7 +30,15 @@ fun Context.inputs() = try { (getSystemService(Context.TV_INPUT_SERVICE) as? TvI
     catch (e: RuntimeException) { Log.w("inputs", "the TV does not tell", e); emptyList() }
 
 class MainActivity : Activity() {
-    companion object { const val ASK = "ask for Bluetooth" }
+    companion object {
+        const val ASK = "ask for Bluetooth"
+        /** The page to open: "settings" or "icon". */
+        const val PAGE = "page"
+        /** The window of the home screen while it is the one in front, for the glass of the control center. */
+        var front: android.view.Window? = null; private set
+        /** Tells the home screen that the control center is open over it, and whether that has a clock of its own. */
+        var covered: ((open: Boolean, hidesClock: Boolean) -> Unit)? = null; private set
+    }
     private lateinit var stage: Stage; private lateinit var tape: TapeView; private lateinit var root: FrameLayout
     private lateinit var library: Library; private lateinit var shelf: SkinShelf; private lateinit var prefs: SharedPreferences
     private val main = Handler(Looper.getMainLooper()); private val worker = Executors.newSingleThreadExecutor()
@@ -60,16 +68,17 @@ class MainActivity : Activity() {
         if (trying != null) notice("The skin \"$trying\" stopped the launcher, so this is the standard one")
         worker.execute { shelf.ids() }   // makes the skins folder, so people can copy a skin in before ever opening Settings
         stage.onChosen = { main.removeCallbacks(turn); main.postDelayed(turn, 160) }; stage.art = { art.get(it) }
-        loadApps(); if (state == null) ask(intent)
+        loadApps(); if (state == null) { ask(intent); openPage(intent) }
     }
 
     override fun onStart() { super.onStart(); registerReceiver(minute, IntentFilter().apply { addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED) }); time() }
     override fun onStop() { unregisterReceiver(minute); savePosition(); super.onStop() }
-    override fun onResume() { super.onResume(); resumed = true; stage.without = missing(); stage.awake = true; stage.zoomDone(); if (stage.mode == Mode.MENU && page == "control center") controlPage(); loadShows(); if (tape.visibility == View.VISIBLE) tape.onResume() }
-    override fun onPause() { resumed = false; stage.awake = false; main.removeCallbacks(turn); releaseArrow(); closePhone(); if (tape.visibility == View.VISIBLE) tape.onPause(); super.onPause() }
-    override fun onDestroy() { SkinUpdates.changed = {}; SkinUpdates.replaced = {}; unregisterReceiver(packages); sounds.release(); worker.shutdown(); artist.shutdown(); art.close(); super.onDestroy() }
-    override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); repeat(4) { back() }; ask(intent) }
+    override fun onResume() { super.onResume(); resumed = true; front = window; covered = { open, hides -> stage.quiet = open && hides; still = open; if (!open && missed) { missed = false; turn.run() } }; stage.without = missing(); stage.awake = true; stage.arrived(); stage.zoomDone(); if (stage.mode == Mode.MENU && page == "control center") controlPage(); loadShows(); if (tape.visibility == View.VISIBLE) tape.onResume() }
+    override fun onPause() { resumed = false; front = null; covered = null; stage.quiet = false; still = false; missed = false; stage.awake = false; main.removeCallbacks(turn); releaseArrow(); closePhone(); if (tape.visibility == View.VISIBLE) tape.onPause(); super.onPause() }
+    override fun onDestroy() { SkinUpdates.changed = {}; SkinUpdates.replaced = {}; unregisterReceiver(packages); sounds.release(); worker.shutdown(); artist.shutdown(); web.shutdown(); art.close(); super.onDestroy() }
+    override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); stage.arrived(); repeat(4) { back() }; ask(intent); openPage(intent) }
     /** For the control center: which headphones are paired is something Android asks the owner about. */
+    private fun openPage(intent: Intent?) { when (intent?.getStringExtra(PAGE)) { "settings" -> settings(); "icon" -> if (stage.skin!!.choices.isNotEmpty()) facePage(home = true) } }
     private fun ask(intent: Intent?) { if (Build.VERSION.SDK_INT >= 31 && intent?.getBooleanExtra(ASK, false) == true) requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 3) }
 
     private fun time() {
@@ -103,35 +112,53 @@ class MainActivity : Activity() {
     private var everything: Map<String, List<Pair<Int, Show>>> = emptyMap(); private var offered: Map<String, List<Show>> = emptyMap(); private var showAt = 0; private var showOf = ""
     private val posters = android.util.LruCache<String, Poster>(2); private val glows = java.util.concurrent.ConcurrentHashMap<String, Bitmap>()
     private fun chosenApp() = stage.apps.getOrNull(if (stage.selected < stage.apps.size) stage.selected else stage.lastApp)
-    private fun offers() = chosenApp()?.let { offered[it.id] } ?: emptyList()
+    /** With a skin that has a place for the title, apps that supply wide pictures too fill the screen with them. A show without one keeps its poster. */
+    private fun offers(): List<Show> {
+        val all = chosenApp()?.let { offered[it.id] } ?: return emptyList(); if (stage.skin?.shelf?.logo == null) return all
+        val first = all.mapNotNull { it.full }.take(3); if (first.none { s -> art.get(s)?.let { Art.isBig(it) } ?: !art.hopeless(s) }) return all
+        return all.map { s -> s.full?.takeIf { !art.hopeless(it) } ?: s }
+    }
 
     private fun loadShows() {
         if (stage.skin?.shelf == null) return
         if (!shows.allowed() && !prefs.getBoolean("askedShows", false)) { prefs.edit().putBoolean("askedShows", true).apply(); requestPermissions(arrayOf(Shows.PERMISSION), 2) }
-        artist.execute { val all = shows.load(); main.post {
-            val found = all.mapValues { (app, l) -> Shows.chosen(l, prefs.getString("shelf/$app", null)) }; everything = all; offered = found; art.forgive(); if (!stage.inShelf) turnTo(showAt)
-            // the first row's posters are fetched ahead, so they are there when the arrows arrive
-            chosenApp()?.let { a -> found[a.id]?.let { art.want(it.take(7)) } }; stage.apps.take(stage.skin?.apps?.columns ?: 0).forEach { a -> found[a.id]?.let { art.want(it.take(7)) } }
-        } }
+        artist.execute { val all = shows.load(); main.post { everything = all; art.forgive(); offer() } }
+        // the network may take its time: on a thread of its own, so nothing waits for it
+        val picks = prefs.all.filter { (k, v) -> k.startsWith("shelf/") && v in Shows.discoverRows(k.drop(6)) && stage.apps.let { l -> l.isEmpty() || l.any { it.id == k.drop(6) } } }.map { it.key.drop(6) to it.value as String }.filter { !shows.fresh(it.first, it.second) }
+        if (picks.isNotEmpty()) web.execute { for ((app, row) in picks) shows.discover(app, row); main.post { if (!isDestroyed) offer() } }
     }
-    override fun onRequestPermissionsResult(code: Int, asked: Array<String>, given: IntArray) { if (code == 3) notice(if (given.firstOrNull() == 0) "Ready. Hold Home again" else "Without that permission the control center cannot see your headphones"); if (code == 2) { loadShows(); if (stage.mode == Mode.MENU && page == "") settings(stage.line) } }
+    private val web = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /** What each app shows on the shelf, from its own rows or the one the user picked. */
+    private fun offer() {
+        val picked = prefs.all.filterKeys { it.startsWith("shelf/") }.mapKeys { it.key.drop(6) }
+        val more = picked.filter { (app, row) -> row in Shows.discoverRows(app) && shows.fresh(app, row as String) }.mapValues { (app, row) -> Shows.chosen(shows.discover(app, row as String), row) }.filterValues { it.isNotEmpty() }
+        offered = everything.mapValues { (app, l) -> Shows.chosen(l, picked[app] as? String) } + more; if (!stage.inShelf) turnTo(showAt)
+        // the first row's pictures are fetched ahead, so they are there when the arrows arrive
+        fun ahead(l: List<Show>) = if (stage.skin?.shelf?.logo != null && l.any { it.full != null }) l.take(2).flatMap { listOfNotNull(it.full ?: it, it.full?.lettering) } else l.take(7)
+        chosenApp()?.let { a -> offered[a.id]?.let { art.want(ahead(it)) } }; stage.apps.take(stage.skin?.apps?.columns ?: 0).forEach { a -> offered[a.id]?.let { art.want(ahead(it)) } }
+    }
 
     /** Waits until the arrows rest on an app. Artwork that fills the screen goes on to the next every few seconds. */
-    private val turn = Runnable { turnTo(if (chosenApp()?.id == showOf && stage.shown != null && stage.shown!!.row.isEmpty()) showAt + 1 else 0) }
+    /** The shows stand still under the control center: its glass is a picture of them. */
+    private var still = false; private var missed = false
+    private val turn: Runnable = Runnable { if (still) missed = true else turnTo(if (chosenApp()?.id == showOf && stage.shown != null && stage.shown!!.row.isEmpty()) showAt + 1 else 0) }
 
     /** True: artwork made to fill the screen, one after the other. False: posters side by side. Null: no picture has come yet. */
     private fun fills(list: List<Show>): Boolean? {
-        if (stage.skin?.shelf?.posters == null) return true
+        if (stage.skin?.shelf?.posters == null || list.any { it.isFull }) return true
         if ((list.firstOrNull() ?: return true).shape < 1.2f) return false   // upright posters never fill the screen, no need to wait for one
         for (s in list.take(3)) { art.get(s)?.let { return Art.isBig(it) }; if (!art.hopeless(s)) return null }
         return false
     }
 
     /** A picture arrived: draw it, and if it was the one that decides how this app is shown, show it now. */
-    private fun pictureCame() { stage.invalidate(); if (chosenApp()?.id == showOf && offers().isNotEmpty() && stage.shown?.let { it.row.isEmpty() && it.picture == null } == true) turnTo(showAt) }
+    private fun pictureCame() { stage.invalidate(); if (chosenApp()?.id == showOf && offers().isNotEmpty() && (awaited || stage.shown?.let { it.row.isEmpty() && it.picture == null } == true)) turnTo(showAt) }
+    /** The next picture is not there yet; the one before it stays. */
+    private var awaited = false; private var turned = -1 to ""; private var turnedAt = 0L; private val late = Runnable { if (awaited && resumed) turnTo(showAt) }
 
     private fun turnTo(n: Int) {
-        main.removeCallbacks(turn)
+        main.removeCallbacks(turn); awaited = false
         val skin = stage.skin ?: return; val app = chosenApp() ?: return
         if (skin.shelf == null || !resumed || stage.mode == Mode.MENU || stage.mode == Mode.PHONE) return
         if (skin.apps.dock != null && stage.selected < stage.apps.size && stage.selected >= skin.apps.columns) return   // further down the grid covers it
@@ -139,16 +166,19 @@ class MainActivity : Activity() {
         val i = if (list.isEmpty()) 0 else if (fills == false) n.coerceIn(0, list.size - 1) else Math.floorMod(n, list.size); showOf = app.id; showAt = i
         val picture = if (fills == true) list.getOrNull(i)?.let { art.get(it) } else null; val show = list.getOrNull(i)
         val row = fills == false && list.isNotEmpty()
-        if (row) { stage.rowAt = i; art.want(list.subList(maxOf(0, i - 1), minOf(list.size, i + 8))) } else if (show != null) art.want(listOf(show, list[(i + 1) % list.size]))
+        if (row) { stage.rowAt = i; art.want(list.subList(maxOf(0, i - 1), minOf(list.size, i + 8))) } else if (show != null) listOf(show, list[(i + 1) % list.size]).let { two -> art.want(two + two.mapNotNull { it.lettering }) }
+        val letters = if (row) null else show?.lettering; val logo = letters?.let { art.get(it) }
         // the picture is on its way: the last one stays until then, or the glow when this app has just been chosen
-        val waits = show != null && !row && picture == null && !art.hopeless(show); if (waits && stage.shown?.key?.startsWith(app.id + " ") == true) return
-        val key = app.id + " " + if (row) "row " + list.size else if (waits) "wait" else show?.picture ?: ""
-        val done = { p: Poster -> if (chosenApp()?.id == app.id && showAt == i && stage.skin === skin) { stage.show(p); main.removeCallbacks(turn); if (picture != null && list.size > 1 && resumed) main.postDelayed(turn, 9000) } }
+        val noLogo = letters != null && logo == null && !art.hopeless(letters)
+        if (turned != i to app.id) { turned = i to app.id; turnedAt = SystemClock.uptimeMillis() }; val patient = noLogo && SystemClock.uptimeMillis() - turnedAt < 1200   // then the title is written until its lettering comes
+        val waits = show != null && !row && ((picture == null && !art.hopeless(show)) || patient); awaited = waits || noLogo; main.removeCallbacks(late); if (patient) main.postDelayed(late, 1250); if (waits && stage.shown?.key?.startsWith(app.id + " ") == true) return
+        val key = app.id + " " + if (row) "row " + list.size else if (waits) "wait" else if (show == null) "" else "$i/${list.size} ${logo != null} ${show.title} ${show.picture}"   // the same film can be there twice
+        val done = { p: Poster -> if (chosenApp()?.id == app.id && showAt == i && stage.skin === skin) { stage.show(p); main.removeCallbacks(turn); if (picture != null && !waits && list.size > 1 && resumed) main.postDelayed(turn, skin.shelf.seconds) } }
         posters.get(key)?.let { if (it.row === list || !row) return done(it) }
         artist.execute {
             if (showOf != app.id || showAt != i) return@execute   // already somewhere else
-            val behind = if (picture != null) stage.frosted(picture) else glows[app.id] ?: glow(app.picture).also { if (app.picture != null) glows[app.id] = it }
-            val p = Poster(key, picture, behind, if (row) "" else if (waits || show == null) app.name else show.title, if (row || waits) "" else show?.about ?: "", i, if (row || waits) 0 else list.size, if (row) list else emptyList())
+            val behind = if (picture != null) frosted(picture) else glows[app.id] ?: glow(app.picture).also { if (app.picture != null) glows[app.id] = it }
+            val p = Poster(key, picture.takeIf { !waits }, behind, if (row) "" else if (waits || show == null) app.name else show.title, if (row || waits) "" else show?.about ?: "", i, if (row || waits) 0 else list.size, if (row) list else emptyList(), logo?.takeIf { !waits }?.let { trimmed(it) }, show?.isFull == true)
             main.post { if (!waits && app.picture != null) posters.put(key, p); done(p) }
         }
     }
@@ -199,7 +229,7 @@ class MainActivity : Activity() {
         }
         fun small(f: String) = shelf.picture(id, f, 1920) ?: throw SkinError("The picture \"$f\" cannot be read")
         val scene = skin.scene?.let { sc -> ScenePainter(sc, sc.things.map { small(it.image) }) }
-        val extras = listOfNotNull(skin.settingsButton?.image, *skin.settingsButton?.buttons.orEmpty().map { it.image }.toTypedArray(), skin.apps.overlay?.image, skin.apps.selectedOverlay?.image, skin.apps.dock?.restOverlay?.image, skin.apps.dock?.restSelectedOverlay?.image, skin.picture?.settings).plus(skin.decorations.mapNotNull { it.image } + skin.decorations.flatMap { it.choices }).distinct().associateWith { small(it) }
+        val extras = listOfNotNull(skin.settingsButton?.image, *skin.settingsButton?.buttons.orEmpty().map { it.image }.toTypedArray(), skin.apps.overlay?.image, skin.apps.selectedOverlay?.image, skin.apps.dock?.restOverlay?.image, skin.apps.dock?.restSelectedOverlay?.image, skin.picture?.settings).plus(skin.decorations.mapNotNull { it.image }).distinct().associateWith { small(it) } + skin.choices.associateWith { shelf.picture(id, it, 512) ?: throw SkinError("The picture \"$it\" cannot be read") }
         return Outfit(skin, faces, image, scene, extras)
     }
 
@@ -291,7 +321,7 @@ class MainActivity : Activity() {
         updateLine = SkinUpdates.found.isNotEmpty() || SkinUpdates.text.isNotEmpty()
         if (updateLine) add("Update available", SkinUpdates.text.ifEmpty { SkinUpdates.found.keys.let { if (it.size == 1) shelf.name(it.first()) else "${it.size} skins" } }) { SkinUpdates.install(applicationContext, shelf) }
         if (skin.hasDark) choice("Colours", if (skin.isDark) "Dark" else "Light") { switchLight() }
-        if (skin.choices.isNotEmpty()) add("Icon", faceName(stage.picked?.takeIf { it in skin.choices } ?: skin.decorations.first { it.choices.isNotEmpty() }.image!!), page = true) { facePage() }
+        if (skin.choices.isNotEmpty()) add("Icon", faceName(stage.picked?.takeIf { it in skin.choices } ?: skin.firstChoice!!), page = true) { facePage() }
         if (skin.videos.isNotEmpty() && tapes(skin).size > 1) choice("Tape", tapeName(skin).removePrefix("own/").substringBeforeLast('.').replaceFirstChar { it.uppercase() }) { d ->
             val all = tapes(skin); useTape(all[Math.floorMod(all.indexOf(tapeName(skin)) + d, all.size)]); wind(d)
         }
@@ -322,7 +352,7 @@ class MainActivity : Activity() {
     private fun facePage(home: Boolean = false) {
         iconFromHome = home
         page = "icon"; val all = stage.skin!!.choices
-        menu(Mode.MENU, "Icon", all.map { f -> Item(Line(faceName(f))) { prefs.edit().putString(setting("face"), f).apply(); stage.picked = f; looked = null; if (home) back() else settings(cameFrom) } }, all.indexOf(stage.picked?.takeIf { it in all } ?: stage.skin!!.decorations.first { it.choices.isNotEmpty() }.image))
+        menu(Mode.MENU, if (stage.skin!!.settingsButton?.choices.orEmpty().isEmpty()) "Icon" else "Choose a picture", all.map { f -> Item(Line(faceName(f))) { prefs.edit().putString(setting("face"), f).apply(); stage.picked = f; looked = null; if (home) back() else settings(cameFrom) } }, all.indexOf(stage.picked?.takeIf { it in all } ?: stage.skin!!.firstChoice))
         stage.gallery = all
     }
 
@@ -407,12 +437,12 @@ class MainActivity : Activity() {
     }
 
     /** Which of the app's rows the shelf shows. */
-    private fun rowsOf(app: App) = if (stage.skin?.shelf == null) emptyList() else everything[app.id].orEmpty().map { it.second.section }.filter { it.isNotEmpty() }.distinct().takeIf { it.size > 1 }.orEmpty()
+    private fun rowsOf(app: App) = if (stage.skin?.shelf == null) emptyList() else (everything[app.id].orEmpty().map { it.second.section }.filter { it.isNotEmpty() } + Shows.discoverRows(app.id)).distinct().takeIf { it.size > 1 }.orEmpty()
     private fun shelfPage(app: App) {
         val rows = listOf<String?>(null) + rowsOf(app); val now = prefs.getString("shelf/${app.id}", null)
         menu(Mode.OPTIONS, "Top shelf", rows.map { row -> Item(Line(row ?: "Everything")) {
-            prefs.edit().putString("shelf/${app.id}", row).apply(); offered = offered + (app.id to Shows.chosen(everything[app.id].orEmpty(), row))
-            stage.mode = Mode.LIST; stage.firstPoster(); turnTo(0)
+            prefs.edit().putString("shelf/${app.id}", row).apply(); stage.mode = Mode.LIST; stage.firstPoster()
+            showAt = 0; if (row in Shows.discoverRows(app.id)) loadShows() else offer()
         } } + Item(Line("Back")) { back() }, maxOf(0, rows.indexOf(now)))
     }
 
@@ -441,7 +471,7 @@ class MainActivity : Activity() {
     }
 
     private fun launch() {
-        if (stage.inShelf) { val intent = offers().getOrNull(showAt)?.let { shows.open(it) }; sound("open"); if (intent != null) go(intent) else notice("That cannot be opened"); return }
+        if (stage.inShelf) { val intent = offers().getOrNull(stage.shown?.takeIf { it.count > 0 }?.index ?: showAt)?.let { shows.open(it) }; sound("open"); if (intent != null) go(intent) else notice("That cannot be opened"); return }
         if (stage.onFace) { sound("open"); return facePage(home = true) }
         if (stage.selected >= stage.apps.size) { sound("open"); return press(stage.buttons.getOrNull(stage.selected - stage.apps.size)?.does) }
         val app = stage.apps[stage.selected]
@@ -484,6 +514,8 @@ class MainActivity : Activity() {
         stage.selected = to; wind(if (d > 0) 1 else -1); stage.invalidate()
     }
 
+    /** The way to the Settings button leads into the control center, if the skin wants that and it is on. */
+    private fun opensControl() = stage.skin!!.settingsButton!!.control && ControlService.open()
     private fun toButtons() { stage.lastApp = stage.selected; stage.selected = stage.apps.size + lastButton.coerceIn(0, maxOf(stage.buttons.size - 1, 0)) }
 
     private fun arrow(key: Int) {
@@ -497,7 +529,7 @@ class MainActivity : Activity() {
         }
         if (stage.inShelf) {
             if (side != 0 && (showAt + side in offers().indices || stage.shown?.row?.isEmpty() == true)) turnTo(showAt + side)
-            if (down != 0 && heldSteps == 0) { stage.inShelf = false; if (down < 0 && stage.skin!!.settingsButton != null && !stage.skin!!.settingsBelow) { toButtons() } }
+            if (down != 0 && heldSteps == 0) { val up = down < 0 && stage.skin!!.settingsButton != null && !stage.skin!!.settingsBelow; if (up && opensControl()) return; stage.inShelf = false; if (up) toButtons() }
             stage.invalidate(); return
         }
         if (down < 0 && heldSteps == 0 && stage.mode == Mode.LIST && stage.skin!!.shelf != null && stage.selected < minOf(stage.apps.size, stage.skin!!.apps.columns) && offers().isNotEmpty() && stage.shown != null) { stage.inShelf = true; stage.invalidate(); return }
@@ -508,7 +540,7 @@ class MainActivity : Activity() {
             if (stage.onFace) { if (down > 0 && settings > 0) { stage.selected = stage.lastApp.coerceIn(0, settings - 1); wind(1); stage.invalidate() }; return }
             if (down < 0 && stage.skin!!.faceAbove && stage.selected < (if (stage.skin!!.apps.layout == "grid") minOf(columns, settings) else settings)) { stage.lastApp = stage.selected; stage.selected = settings + FACE; wind(-1); stage.invalidate(); return }
             if (stage.selected >= settings) { if (!list && side != 0) { val to = (stage.selected + side).coerceIn(settings, settings + maxOf(stage.buttons.size - 1, 0)); if (to != stage.selected) { stage.selected = to; lastButton = to - settings; wind(side); stage.invalidate() } }; if (home && settings > 0) { stage.selected = stage.lastApp.coerceIn(0, settings - 1); wind(-1); stage.invalidate() }; return }
-            if (there && edge) { toButtons(); wind(1); stage.invalidate(); return }
+            if (there && edge) { if (opensControl()) return; toButtons(); wind(1); stage.invalidate(); return }
         }
         when (stage.skin!!.apps.layout) {
             "row" -> if (side != 0) move(side)

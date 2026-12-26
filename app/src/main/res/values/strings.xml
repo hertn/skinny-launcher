@@ -1,4 +1,4 @@
 <resources>
     <string name="control_name">Skinny Launcher control center</string>
-    <string name="control_what">Hold the Home button to open the control center over any app. To notice that, it sees which buttons are pressed on the remote. It cannot see what is on the screen, and it keeps and sends nothing.</string>
+    <string name="control_what">Hold the Home button to open the control center over any app. To notice that, it sees which buttons are pressed on the remote. With a skin that has glass buttons it takes one picture of the screen when it opens, to blur it behind them. It keeps and sends nothing.</string>
 </resources>

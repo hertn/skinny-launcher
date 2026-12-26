@@ -48,7 +48,7 @@ class Block(private val json: JSONObject, private val path: String, private val 
         return f
     }
 
-    fun flag(key: String): Boolean = when (val v = raw(key)) { null -> false; is Boolean -> v; else -> fail(key, "must be true or false") }
+    fun flag(key: String, default: Boolean = false): Boolean = when (val v = raw(key)) { null -> default; is Boolean -> v; else -> fail(key, "must be true or false") }
 
     fun str(key: String, default: String?, vararg allowed: String): String {
         val v = raw(key) ?: return default ?: missing(key)
@@ -157,11 +157,35 @@ class Dock(b: Block) {
     val x = b.num("x", null); val y = b.num("y", null); val width = b.num("width", null, 10f); val height = b.num("height", null, 10f)
     val corner = b.num("corner", 0f, 0f); val background = b.color("background", 0); val open = b.num("open", 140f, 0f, 1000f); val names = b.flag("names")
     /** Instead of the overlays of the apps, for the rows under the first one. */
+    /** "frosted" is the smeared picture of effects.glass; "clear" keeps the picture and squeezes what lies [push] outside into the edges, [bend] deep. */
+    val clear = b.str("glass", "frosted", "frosted", "clear") == "clear"; val bend = b.num("bend", 54f, 0f, 200f); val push = b.num("push", bend * 1.3f, 0f, 400f); val shine = b.color("shine", 0)
     val restOverlay = b.block("restOverlay", ::Overlay); val restSelectedOverlay = b.block("restSelectedOverlay", ::Overlay)
 }
 
 /** What the chosen app has to show, as a big picture behind everything with its name and a few words. */
-class Shelf(b: Block) { val title = b.needed("title", ::Words); val about = b.block("about", ::Words); val width = b.num("width", 1100f, 100f); val posters = b.block("posters", ::Posters) }
+class Shelf(b: Block) { val title = b.needed("title", ::Words); val about = b.block("about", ::Words); val width = b.num("width", 1100f, 100f); val posters = b.block("posters", ::Posters)
+    /** Shown while Up leads to the picture alone. */
+    val hint = b.block("hint", ::Hint)
+    /** Where the dots of several shows stand while the picture is alone; without it they are always there, under the words. */
+    val dots = b.num("dots", 0f, 0f, 1080f)
+    /** Where the title stands on wide pictures that have no words in them, in its own lettering if the app supplies that. Without this such apps show their posters. */
+    val logo = b.block("logo", ::TitleArt)
+    /** How long each picture stays before the next one comes. */
+    val seconds = (b.num("seconds", 9f, 3f, 600f) * 1000).toLong()
+    /** How dark the bottom and the left of the pictures get, so that words can be read. */
+    val shade = b.num("shade", 1f, 0f, 1f)
+}
+
+/** The most room the title of a show gets, standing on [bottom]. */
+class TitleArt(b: Block) { val x = b.num("x", null); val bottom = b.num("bottom", null); val width = b.num("width", 640f, 50f); val height = b.num("height", 220f, 20f) }
+
+/** A few words with an arrow above them, x is their middle. */
+class Hint(b: Block) {
+    val text = b.str("text", "Press up for full screen"); val x = b.num("x", 960f); val y = b.num("y", null); val size = b.num("size", 23f, 8f, 200f)
+    /** How long after coming home it fades away; 0 is never. */
+    val seconds = (b.num("seconds", 0f, 0f, 600f) * 1000).toLong()
+    val color = b.color("color", 0x9EFFFFFF.toInt()); val weight = b.num("weight", 500f, 100f, 900f).toInt(); val font = b.font()
+}
 
 /** The shows side by side as posters, standing on [bottom], with the name of their row above. */
 class Posters(b: Block) {
@@ -176,17 +200,22 @@ class Button(b: Block) {
     val x = b.num("x", null); val y = b.num("y", null); val size = b.num("size", null, 20f, 400f)
     val color = b.color("color", null); val background = b.color("background", 0); val selected = b.needed("selected", ::Picked)
     val corner = b.num("corner", size / 2, 0f); val image = b.file("image"); val textSize = b.num("textSize", 0f, 0f, 200f); val font = b.font()
+    /** The picture as it is, such as a photo, cut to the shape of the button, instead of painted in one colour. */
+    val ownColors = b.flag("ownColors"); val choices = b.files("choices")
+    /** "control": reaching it opens the control center. Where that is off it is a Settings button like any other. */
+    val control = b.str("opens", "settings", "settings", "control") == "control"
     /** More buttons in a row, the first one at x. Empty: only Settings. */
     val buttons = b.blocks("buttons") { Extra(it, color) }; val gap = b.num("gap", size * .3f, 0f)
     var nameSize = 0f; var nameColor = 0
     init {
         b.block("names") { n -> nameSize = n.num("size", null, 8f, 200f); nameColor = n.color("color", 0xFFFFFFFF.toInt()) }
+        if (choices.isNotEmpty() && (image !in choices || choices.size > 12)) throw SkinError("\"settingsButton.choices\" can have up to 12 pictures, and \"image\" must be one of them")
         if (buttons.isNotEmpty() && buttons.none { it.does == "settings" }) throw SkinError("\"settingsButton.buttons\" needs one that does \"settings\"")
     }
 }
 
 /** One button of the row and what it does. */
-class Extra(b: Block, plain: Int) { val does = b.str("does", null, "inputs", "store", "skins", "light", "settings"); val image = b.file("image"); val color = b.color("color", plain) }
+class Extra(b: Block, plain: Int) { val does = b.str("does", null, "inputs", "store", "skins", "light", "settings"); val image = b.file("image"); val color = b.color("color", plain); val ownColors = b.flag("ownColors") }
 
 /** How things move, each picked from a short list, so that no skin can make a TV stutter. A speed of 2 is twice as fast. */
 class Animations(b: Block) {
@@ -206,9 +235,11 @@ class Decoration(b: Block) {
     val size = b.num("size", 40f, 8f, 600f); val color = b.color("color", 0xFFFFFFFF.toInt()); val weight = b.num("weight", 400f, 100f, 900f).toInt(); val font = b.font()
     val align = b.str("align", "left", "left", "center", "right"); val room = b.num("room", 0f, 0f)
     val front = b.flag("front"); private val on = b.str("on", "home", "home", "settings", "both")
+    /** A piece of clear glass instead of a picture. With [hug] its left edge keeps that far from the clock, however long the time is. */
+    val glass = b.flag("glass"); val corner = b.num("corner", height / 2, 0f); val background = b.color("background", 0); val shine = b.color("shine", 0); val bend = b.num("bend", 14f, 0f, 200f); val push = b.num("push", bend * 1.3f, 0f, 400f); val hug = b.num("hug", 0f, 0f)
     val moves = wave > 0 || blink > 0 || frames > 1
     fun shownIn(settings: Boolean) = on == "both" || (on == "settings") == settings
-    init { if ((image == null) == text.isEmpty()) throw SkinError("each of the \"decorations\" needs an \"image\" or a \"text\", and not both") }
+    init { if (glass) { if (image != null || text.isNotEmpty() || width <= 0 || height <= 0) throw SkinError("a \"glass\" decoration needs \"width\" and \"height\", and no \"image\" or \"text\"") } else if ((image == null) == text.isEmpty()) throw SkinError("each of the \"decorations\" needs an \"image\" or a \"text\", and not both") }
     /** Pictures the owner of the TV can pick from instead of [image]. */
     val choices = b.files("choices")
     init { if (choices.isNotEmpty() && (image !in choices || choices.size > 12)) throw SkinError("\"choices\" can have up to 12 pictures, and \"image\" must be one of them") }
@@ -226,7 +257,7 @@ class Apps(b: Block) {
     val pages = b.num("pages", 0f, 0f, 899f).toInt(); val numberColor = b.color("numberColor", 0)
     val rowHeight = b.num("rowHeight", if (layout == "list") null else 0f, 0f); val size = b.num("size", if (layout == "list") null else 40f, 8f, 600f)
     val color = b.color("color", 0xFFFFFFFF.toInt()); val selected = b.needed("selected", ::Picked)
-    val pixels = b.num("pixels", 0f, 0f, 20f).toInt(); val spread = b.flag("spread")
+    val shine = b.color("shine", 0); val pixels = b.num("pixels", 0f, 0f, 20f).toInt(); val spread = b.flag("spread")
     val overlay = b.block("overlay", ::Overlay); val selectedOverlay = b.block("selectedOverlay", ::Overlay)
     /** How many times as wide as high a tile is. TV banners are 16:9; another shape cuts a little off them. */
     val shape = b.num("shape", 16 / 9f, .5f, 3f)
@@ -237,14 +268,22 @@ class Apps(b: Block) {
 }
 
 /** The look of the buttons in the control center. The notice and the gear take from [like] what they do not say themselves. */
-class Keys(b: Block, like: Keys? = null) {
-    val columns: Int = b.num("columns", like?.columns?.toFloat() ?: 2f, 1f, 4f).toInt(); val x: Float = b.num("x", like?.x); val y: Float = b.num("y", if (like == null) null else -1f)
-    val width: Float = b.num("width", like?.let { it.width * it.columns + it.gap * (it.columns - 1) }, 10f); val height: Float = b.num("height", like?.height, 10f)
+class Keys(b: Block, like: Keys? = null, piece: Boolean = false) {
+    val columns: Int = b.num("columns", like?.columns?.toFloat() ?: 2f, 1f, 4f).toInt(); val x: Float = b.num("x", like?.x?.takeIf { !piece }); val y: Float = b.num("y", if (like == null || piece) null else -1f)
+    val width: Float = b.num("width", if (piece) like?.width else like?.let { it.width * it.columns + it.gap * (it.columns - 1) }, 10f); val height: Float = b.num("height", like?.height, 10f)
     val gap: Float = b.num("gap", like?.gap ?: 20f, 0f); val rowGap: Float = b.num("rowGap", like?.rowGap ?: gap, 0f); val corner: Float = b.num("corner", like?.corner ?: 0f, 0f)
     val size: Float = b.num("size", like?.size, 8f, 200f); val valueSize: Float = b.num("valueSize", like?.valueSize ?: size, 8f, 200f); val weight: Int = b.num("weight", like?.weight?.toFloat() ?: 600f, 100f, 900f).toInt()
     val color: Int = b.color("color", like?.color); val valueColor: Int = b.color("valueColor", like?.valueColor ?: color); val shadow: Int = b.color("shadow", like?.shadow ?: 0); val background: Int = b.color("background", like?.background ?: 0)
     /** 0 leaves the pictures out. With an iconBackground they stand on a round spot, in iconOn while the thing is on. */
     val iconSize: Float = b.num("iconSize", like?.iconSize ?: 0f, 0f, 400f); val iconColor: Int = b.color("iconColor", like?.iconColor ?: color); val iconBackground: Int = b.color("iconBackground", like?.iconBackground ?: 0); val iconOn: Int = b.color("iconOn", like?.iconOn ?: iconBackground)
+    /** "side": the picture left of the words. "stacked": above them, both in the middle. "icon": only the picture. */
+    val style: String = b.str("style", like?.style ?: "side", "side", "stacked", "icon")
+    /** iconLit: the picture itself while the thing is on. ownColors: the skin's own picture is not painted. shine: a line of light round the button. */
+    val iconLit: Int = b.color("iconLit", like?.iconLit ?: 0); val ownColors: Boolean = b.flag("ownColors", like?.ownColors == true); val shine: Int = b.color("shine", like?.shine ?: 0)
+    /** Smears what is behind the button. Over other apps that needs Android 11; before it the background is made thicker there. */
+    val glass: Boolean = b.flag("glass", like?.glass == true); val bend: Float = b.num("bend", like?.bend ?: 20f, 0f, 200f); val push: Float = b.num("push", like?.push ?: (bend * 1.3f), 0f, 400f)
+    /** What the button says while the thing is off is left out, and a name of two lines keeps both. */
+    val hideOff: Boolean = b.flag("hideOff", like?.hideOff == true)
     val iconX: Float = b.num("iconX", like?.iconX ?: 20f, 0f); val iconY: Float = b.num("iconY", like?.iconY ?: 0f, 0f)
     val textX: Float = b.num("textX", like?.textX ?: 20f, 0f); val textY: Float = b.num("textY", like?.textY ?: 0f, 0f)
     val overlay: Overlay? = b.block("overlay", ::Overlay) ?: like?.overlay; val selectedOverlay: Overlay? = b.block("selectedOverlay", ::Overlay) ?: like?.selectedOverlay
@@ -267,15 +306,29 @@ class Control(b: Block) {
     val note = b.block("note") { Keys(it, keys) } ?: Keys(Block(JSONObject(), "controlCenter.note", ""), keys)
     /** The gear as a button of its own. Without it Settings is one of the buttons. */
     val settings = b.block("settings") { Keys(it, keys) }
+    /** Every button at a place and in a size of its own. The devices and inputs to pick from still use the rows of [keys]. */
+    val pieces: Map<String, Keys> = b.block("pieces") { p -> ALL.filter { it != "note" }.mapNotNull { id -> p.block(id) { Keys(it, keys, piece = true) }?.let { id to it } }.toMap() }.orEmpty()
+    init { if (pieces.isNotEmpty()) ALL.firstOrNull { it != "note" && it !in MORE && it !in pieces && !(it == "settings" && settings != null) }?.let { throw SkinError("\"controlCenter.pieces\" has no place for \"$it\"") } }
+    /** Buttons that are only there when the skin asks for them, here or with a place in [pieces]. */
+    val extra: Set<String> = b.files("extra").toSet() + pieces.keys.filter { it in MORE }
+    init { extra.firstOrNull { it !in MORE }?.let { throw SkinError("\"controlCenter.extra\" has no button \"$it\". There are: ${MORE.joinToString(", ")}") } }
+    init { if (pieces.isNotEmpty()) extra.firstOrNull { it !in pieces }?.let { throw SkinError("\"controlCenter.pieces\" has no place for \"$it\"") } }
+    /** The button that is chosen when it opens. */
+    val start = b.str("start", "wifi", *ALL.toTypedArray())
+    /** The clock, the Settings button and the decorations of the home screen are gone while it is open. */
+    val hidesClock = b.flag("hidesClock")
+    /** Smears the whole screen behind the buttons, not only what is under them. */
+    val blur = b.flag("blur")
     val names = b.block("names") { it.allTexts() }.orEmpty().also { known(it) }; val icons = b.block("icons") { it.allFiles() }.orEmpty().also { known(it) }
     private fun known(m: Map<String, String>) { m.keys.firstOrNull { it !in ALL }?.let { throw SkinError("\"controlCenter\" has no button \"$it\". There are: ${ALL.joinToString(", ")}") } }
+    val hasGlass = blur || (pieces.values + keys + note + listOfNotNull(settings)).any { it.glass }
     fun time(closing: Boolean) = when (open) { "drop" -> if (closing) 420f else 900f; "static" -> if (closing) 380f else 620f; "fade" -> if (closing) 160f else 220f; else -> if (closing) 220f else 360f }
-    val fonts = listOfNotNull(clock?.font, date?.font, title?.font, keys.font, note.font, settings?.font).filter { it != "sans" }.toSet()
-    val files = icons.values.toSet() + listOfNotNull(picture, keys.overlay, keys.selectedOverlay, note.overlay, note.selectedOverlay, settings?.overlay, settings?.selectedOverlay).map { it.image }
-    private companion object { val ALL = listOf("wifi", "bluetooth", "sleep", "sound", "inputs", "accessibility", "settings", "off", "note") }
+    val fonts = listOfNotNull(clock?.font, date?.font, title?.font, keys.font, note.font, settings?.font, *pieces.values.map { it.font }.toTypedArray()).filter { it != "sans" }.toSet()
+    val files = icons.values.toSet() + listOfNotNull(picture, keys.overlay, keys.selectedOverlay, note.overlay, note.selectedOverlay, settings?.overlay, settings?.selectedOverlay, *pieces.values.flatMap { listOf(it.overlay, it.selectedOverlay) }.toTypedArray()).map { it.image }
+    private companion object { val ALL = listOf("wifi", "bluetooth", "sleep", "sound", "inputs", "accessibility", "settings", "off", "note", "search", "controller", "launcher", "profile"); val MORE = listOf("search", "controller", "launcher", "profile") }
 }
 
-private fun light(c: Int) = ((c shr 16 and 255) * 3 + (c shr 8 and 255) * 6 + (c and 255)) / 2550f
+fun light(c: Int) = ((c shr 16 and 255) * 3 + (c shr 8 and 255) * 6 + (c and 255)) / 2550f
 
 class Skin private constructor(b: Block, val isDark: Boolean) {
     /** The same skin in other colours, for the button that switches between light and dark. */
@@ -292,7 +345,8 @@ class Skin private constructor(b: Block, val isDark: Boolean) {
     val clock = b.block("clock", ::Words); val date = b.block("date", ::Words); val status = b.block("status", ::Words); val page = b.block("page", ::Words)
     val shelf = b.block("shelf", ::Shelf); val animations = b.block("animations", ::Animations) ?: Animations(Block(JSONObject(), "animations", ""))
     val decorations = b.blocks("decorations", ::Decoration)
-    val choices get() = decorations.firstOrNull { it.choices.isNotEmpty() }?.choices.orEmpty()
+    val choices get() = decorations.firstOrNull { it.choices.isNotEmpty() }?.choices ?: settingsButton?.choices.orEmpty()
+    val firstChoice get() = decorations.firstOrNull { it.choices.isNotEmpty() }?.image ?: settingsButton?.image
     /** The Settings button stands under the tiles, so Down leads to it. A docked grid opens downwards, so there it is always Up. */
     /** The picture to pick stands above the tiles, so Up can reach it. */
     val faceAbove get() = settingsButton != null && settingsBelow && apps.layout != "list" && decorations.any { it.choices.isNotEmpty() && it.shownIn(false) && it.y < apps.y }
@@ -319,6 +373,7 @@ class Skin private constructor(b: Block, val isDark: Boolean) {
             scanlines = e.num("scanlines", 0f, 0f, 10f); static = e.num("static", 0f, 0f, 16f).toInt(); fringe = e.num("fringe", 0f, 0f, 10f)
             round = e.num("roundScreen", 0f, 0f, 200f); squiggle = e.flag("squiggle"); glass = e.flag("glass"); smooth = e.flag("smooth")
         }
+        if (decorations.any { it.choices.isNotEmpty() } && settingsButton?.choices.orEmpty().isNotEmpty()) throw SkinError("only one of \"settingsButton\" and the \"decorations\" can have \"choices\"")
         if (apps.dock != null && (apps.layout != "grid" || apps.dock.open >= apps.y)) throw SkinError("\"apps.dock\" needs the grid layout, and its \"open\" has to be higher up than the \"y\" of the apps")
         b.block("sounds") { s -> forward = s.file("forward"); back = s.file("back"); open = s.file("open") }
     }
@@ -342,7 +397,7 @@ class Skin private constructor(b: Block, val isDark: Boolean) {
     val fonts: Set<String> = b.fonts
 
     /** Every file the skin asks for. */
-    val files: List<String> get() = otherFiles + (fonts + icons.values + decorations.mapNotNull { it.image } + decorations.flatMap { it.choices }).toList() + ownControl?.files.orEmpty() + listOfNotNull(image, forward, back, open, settingsButton?.image, *settingsButton?.buttons.orEmpty().map { it.image }.toTypedArray(), apps.overlay?.image, apps.selectedOverlay?.image, apps.dock?.restOverlay?.image, apps.dock?.restSelectedOverlay?.image, picture?.settings) + videos + (scene?.things?.map { it.image } ?: emptyList())
+    val files: List<String> get() = otherFiles + (fonts + icons.values + decorations.mapNotNull { it.image } + decorations.flatMap { it.choices } + settingsButton?.choices.orEmpty()).toList() + ownControl?.files.orEmpty() + listOfNotNull(image, forward, back, open, settingsButton?.image, *settingsButton?.buttons.orEmpty().map { it.image }.toTypedArray(), apps.overlay?.image, apps.selectedOverlay?.image, apps.dock?.restOverlay?.image, apps.dock?.restSelectedOverlay?.image, picture?.settings) + videos + (scene?.things?.map { it.image } ?: emptyList())
 
     companion object {
         /** Both the light and the dark skin are read, so a mistake in either is found at once. */

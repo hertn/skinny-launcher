@@ -20,6 +20,8 @@
         <intent><action android:name="android.settings.SETTINGS" /></intent>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" /></intent>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <intent><action android:name="android.search.action.GLOBAL_SEARCH" /></intent>
+        <intent><action android:name="android.intent.action.ASSIST" /></intent>
     </queries>
     <application android:usesCleartextTraffic="true" android:label="Skinny Launcher" android:icon="@drawable/banner" android:banner="@drawable/banner" android:theme="@style/Main">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:stateNotNeeded="true" android:screenOrientation="landscape"

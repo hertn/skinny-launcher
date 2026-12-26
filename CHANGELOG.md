@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3
+
+- New skin in the skin library: OS 27, with full-screen pictures and a dock of clear glass. It needs this version
+- Apps that offer wide pictures next to their posters, such as Stremio, can fill the screen with them, with the title in its own lettering. OS 27 does
+- Stremio: hold OK on it > Top shelf also offers Popular films, Popular series, New films and New series
+
+For skin makers, all explained in SKINS.md:
+
+- `shelf`: `logo` for wide pictures with the title on them, `seconds` for how long each picture stays, `hint` for "Press up for full screen", for good or for some seconds, and `dots`
+- Clear, thick glass that squeezes the picture at its edges and shines in its colours, for the dock and anywhere else: `"glass": "clear"`, `bend`, `push`, `shine`
+- Settings button: any picture in its own colours, several to pick from, and it can open the control center: `ownColors`, `choices`, `opens`
+- Control center: every button anywhere and in any size, with frosted glass, also over other apps (Android 11 and later): `pieces`, `style`, `glass`. Extra buttons for search, controller, Settings and profile picture: `extra`
+
 ## 1.2
 
 - Control center: hold Home in any app for Wi-Fi, Bluetooth, sleep timer, inputs and more, and to switch the sound between the TV and your Bluetooth headphones. Turn it on in Settings

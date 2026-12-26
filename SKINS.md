@@ -40,7 +40,7 @@ Or over adb:
 | apps, list | **rowHeight**, **size**, `numbers` (true: 1-9 and 0 in front, and the number keys open apps) |
 | **selected** | `color`, `background`, `border`, `borderWidth`, `grow` (1-2, tiles only) |
 | `picture` | a large picture of the chosen app: **x**, **y**, **width**, `corner`, `border`, `borderWidth` |
-| `settingsButton` | a Settings button of its own instead of a place among the apps. Reached with Up or Down from a row or grid, depending on where it stands (always Up with a `dock`), and with Right from a list. **x**, **y**, **size**, **color**, `background`, **selected**, `corner` (round without it), `image` (your own icon, painted in `color`), `textSize` (writes the name next to the icon), `buttons` (a row of buttons, see below), `gap`, `names` (**size**, `color`: the name under the chosen button) |
+| `settingsButton` | a Settings button of its own instead of a place among the apps. Reached with Up or Down from a row or grid, depending on where it stands (always Up with a `dock`), and with Right from a list. **x**, **y**, **size**, **color**, `background`, **selected**, `corner` (round without it), `image` (your own icon, painted in `color`), `ownColors` (true: the picture as it is, such as a photo, cut to the shape of the button), `choices` (up to 12 pictures the owner of the TV picks from in Settings, under Icon; `image` is one of them), `opens` (`"control"`: going there opens the control center; give that a `launcher` button then, or nobody finds the Settings), `textSize` (writes the name next to the icon), `buttons` (a row of buttons, see below), `gap`, `names` (**size**, `color`: the name under the chosen button) |
 | `icons`, `decorations`, `animations` | your own app pictures, pictures and words anywhere, and how things move: see below |
 | **menu** | how Settings looks: **x**, **y**, **width**, **rowHeight**, **size**, **color**, `corner`, `background` (covers the screen), **title** (like `clock`), **selected** |
 | credits | who made what, shown in Settings under **Skin credits**: `{ "Creator": "your name", "Font": "its maker" }`. Any words you like, up to about 20 letters each side. Name everyone whose picture, font, sound or video you use |
@@ -50,7 +50,7 @@ Or over adb:
 
 Settings is always there: at the end of the apps, or as `settingsButton`. A skin cannot hide it.
 
-**A row of buttons** (needs Skinny Launcher 1.0.1): `settingsButton.buttons` is a list, the first one stands at `x`, `gap` is the room between them. Each has **does**, `image` (a white icon on a see-through background, painted in `color`) and `color`. `does` is one of `inputs` (HDMI and the like), `store` (the app store), `skins`, `light` (switches between light and dark) and `settings`, which must be in the list. A button the TV has no use for is left out, and the rest stay in the middle.
+**A row of buttons** (needs Skinny Launcher 1.0.1): `settingsButton.buttons` is a list, the first one stands at `x`, `gap` is the room between them. Each has **does**, `image` (a white icon on a see-through background, painted in `color`) `color` and `ownColors`. `does` is one of `inputs` (HDMI and the like), `store` (the app store), `skins`, `light` (switches between light and dark) and `settings`, which must be in the list. A button the TV has no use for is left out, and the rest stay in the middle.
 
 **Light and dark** (needs Skinny Launcher 1.0.1): `dark` holds only what changes in the dark, written like the rest of the skin: `"dark": { "background": { "color": "#2d2d2d" }, "clock": { "color": "#ffffff" } }`. A list, such as `decorations` or `buttons`, is replaced as a whole. The choice is also in Settings, under Colours.
 
@@ -70,12 +70,13 @@ Draw them 16:9, 640 x 360 is plenty (or in the `shape` of your tiles). See-throu
 
 ## Pictures and words anywhere
 
-`decorations` is a list. Each one has **x**, **y** and either an `image` or a `text`.
+`decorations` is a list. Each one has **x**, **y** and either an `image`, a `text` or `glass`.
 
 - `image`: `width`, `height` (one is enough, the other follows), `sharp` (true: no smoothing, for pixel art), `frames` (how many pictures stand under each other in the file), `fps`.
 - `text`: `size`, `color`, `weight`, `font`, `room` (the most width it may take). `{app}` becomes the name of the chosen app, `{time}` and `{date}` the time and the date.
+- `glass` (true, needs Skinny Launcher 1.3): a piece of clear glass with **width**, **height**, `corner`, `background`, `bend`, `push` and `shine`, as in the `dock`. With `hug` its left edge stays that far from the clock, however long the time is.
 - `choices`: up to 12 pictures the owner of the TV can pick from in Settings, under Icon, such as `["cat.png", "fox.png"]`. `image` is the one shown first and must be in the list. When it stands above a row or grid with a `settingsButton` below, Up reaches it and OK opens the pictures. Square pictures of about 320 x 320 look best; the file name is the name people see. Only one decoration can have them (needs Skinny Launcher 1.0.1).
-- both: `align` (`"left"`, `"center"`, `"right"`: what `x` means), `solid` (0-1), `front` (true: over the apps instead of behind them), `on` (`"home"`, `"settings"` or `"both"`), `blink` (seconds from one blink to the next), `wave` and `waveSeconds` (floats up and down this far, this slowly).
+- pictures and words: `align` (`"left"`, `"center"`, `"right"`: what `x` means), `solid` (0-1), `front` (true: over the apps instead of behind them), `on` (`"home"`, `"settings"` or `"both"`), `blink` (seconds from one blink to the next), `wave` and `waveSeconds` (floats up and down this far, this slowly).
 
 ## Animations
 
@@ -99,7 +100,7 @@ Draw them 16:9, 640 x 360 is plenty (or in the `shape` of your tiles). See-throu
 ## Glass and dock
 
 - `"glass": true` in `effects`: the menu, the box of options and the dock show the wallpaper blurred behind them. Give them a see-through `background`.
-- `dock` in `apps`, for a grid at the bottom of the screen: a panel behind the first row (**x**, **y**, **width**, **height**, `corner`, `background`). Going down from it opens the whole grid, with its top at `open`. `restOverlay` and `restSelectedOverlay` give the rows under the first one an overlay of their own (see Pixel tiles).
+- `dock` in `apps`, for a grid at the bottom of the screen: a panel behind the first row (**x**, **y**, **width**, **height**, `corner`, `background`). Going down from it opens the whole grid, with its top at `open`. `restOverlay` and `restSelectedOverlay` give the rows under the first one an overlay of their own (see Pixel tiles). `"glass": "clear"` is a thick piece of clear glass: what lies up to `push` outside it is squeezed into its edges, `bend` deep (54), and its rim takes the colours of the picture. `shine` is the colour of a thin line of light on top of that.
 - `shadow` (0-1) in `selected` of `apps`: a soft shadow under the chosen tile. `rowBackground` in `menu`: a colour behind every line.
 
 ## Tile shape
@@ -108,7 +109,7 @@ Draw them 16:9, 640 x 360 is plenty (or in the `shape` of your tiles). See-throu
 
 ## Shelf
 
-`shelf`, for a row or a docked grid, shows what the chosen app has to offer: films, series or videos with a big picture and a few words, one after the other. The name is written only when the picture is not wide, because wide ones have it in them. Up from the apps goes into it: Left and Right look through, OK opens, Down or Back goes back. The apps supply this themselves; the TV asks once for permission to read it. An app that supplies nothing gets a glow in the colours of its logo. **title**, `about` (like `clock`; leave it out for no descriptions), `width` (room for the words). With `posters` the shows stand side by side, and only artwork at least 1200 wide fills the screen: **x**, **bottom**, **height**, `gap`, `corner`, `headingSize`, `color`, `selected` (like in `apps`; without it the chosen poster looks like the chosen app).
+`shelf`, for a row or a docked grid, shows what the chosen app has to offer: films, series or videos with a big picture and a few words, one after the other. The name is written only when the picture is not wide, because wide ones have it in them. Up from the apps goes into it: Left and Right look through, OK opens, Down or Back goes back. The apps supply this themselves; the TV asks once for permission to read it. An app that supplies nothing gets a glow in the colours of its logo. **title**, `about` (like `clock`; leave it out for no descriptions), `width` (room for the words). With `posters` the shows stand side by side, and only artwork at least 1200 wide fills the screen: **x**, **bottom**, **height**, `gap`, `corner`, `headingSize`, `color`, `selected` (like in `apps`; without it the chosen poster looks like the chosen app). `seconds` is how long each picture stays (9). `logo` { **x**, **bottom**, `width`, `height` } lets apps that supply a wide picture without words next to each poster, such as Stremio, fill the screen with it too: the title stands there in its own lettering, not bigger than that. `hint` { **y**, `x`, `text`, `size`, `color`, `weight`, `font`, `seconds` } writes "Press up for full screen" under a small arrow while there is a picture to see alone; with `seconds` it fades away that long after coming home. `dots`: how far down the dots of several shows stand; with it they show only while the picture is alone. `shade` (0 to 1) is how dark the bottom and the left of the pictures get (1).
 
 `names` in `dock`: true shows the name of the chosen app in the first row too. `"smooth": true` in `effects`: springy tiles, a gliding bar in Settings, tiles that wiggle while they are moved.
 
@@ -129,7 +130,18 @@ Holding Home opens the control center over any app: clock, Wi-Fi, Bluetooth, sle
 - `clock`, `date` and `title` as elsewhere. The words of the title are its `idle`, or "Control center".
 - **buttons**: **x**, **y**, **width**, **height** of the first one, `columns` (2; with 1 it is a list with the values at the right), `gap`, `rowGap`, `corner`, **size**, `valueSize`, `weight`, **color**, `valueColor`, `shadow`, `background`, `font`, `overlay`, `selectedOverlay`, **selected**. Pictures: `iconSize` (0 for none), `iconColor`, `iconBackground` (a round spot behind it), `iconOn` (that spot while the thing is on), `iconX`, `iconY`. Words: `textX`, `textY`.
 - `note` is the notice under the buttons, `settings` a round or square button with the gear, with its own `x`, `y`, `width` and `height`. Both take everything else from `buttons`. Without `settings` it is one of the buttons.
-- `names` and `icons` give buttons other words and pictures: `wifi`, `bluetooth`, `sleep`, `sound`, `inputs`, `accessibility`, `settings`, `off`, and `note` (picture only). `\n` in a name starts a new line. The pictures are drawn in one colour.
+- `names` and `icons` give buttons other words and pictures: `wifi`, `bluetooth`, `sleep`, `sound`, `inputs`, `accessibility`, `settings`, `off`, and `note` (picture only). `\n` in a name starts a new line. The pictures are drawn in one colour, unless `ownColors` is true.
+
+These need Skinny Launcher 1.3:
+
+- `pieces` puts every button at a place and in a size of its own, without a panel if you leave its `background` out: `"pieces": { "off": { "x": 1424, "y": 131, "height": 205, "style": "stacked" }, "wifi": { "x": 1648, "y": 131 }, ... }`. Each needs **x** and **y** and takes the rest from `buttons`. All eight must be there (`settings` not, when it has a block of its own). In a row of equal buttons the rest move up when one is missing, such as `inputs` on a TV without any. The arrows go to the nearest one. The devices and inputs to pick from still use the rows of `buttons`.
+- `style`, in `buttons` or one piece: `"side"` (the picture left of the words), `"stacked"` (above them, in the middle) or `"icon"` (only the picture).
+- `iconLit`: the colour of the picture while the thing is on. `shine`: a thin line of light round the button.
+- `glass` (true): what is behind the button is smeared, like frosted glass, in deeper colours. Towards its edge the glass gets clearer and bends the picture, and the rim glows in its colours. Over a bright picture the button darkens itself, so white words stay readable. Over other apps this needs Android 11; on older TVs the `background` is made thicker there by itself. `bend` (20) and `push` squeeze the edges, as in the `dock`. `blur` (true), next to `buttons`, smears the whole screen behind them; keep `bend` at 0 then, or the glass seems shifted. While a film plays it stays sharp and moving, unless the TV can blur it by itself (some with Android 12).
+- `extra`: more buttons, `["search", "controller", "launcher", "profile"]`. A place in `pieces` is enough to get them. `launcher` opens the Settings of Skinny Launcher. `profile` shows the picture picked from the `choices`, round, and opens them. Search is only there on a TV that has a search app.
+- `start`: the button that is chosen when it opens (`"wifi"`).
+- `hideOff` (true): a button leaves out the word Off, and a name of two lines keeps both.
+- `hidesClock` (true): the clock, the Settings button and the decorations of the home screen are gone while it is open.
 
 The smallest one that works:
 
@@ -142,7 +154,7 @@ The smallest one that works:
 }
 ```
 
-To copy from: Standard (tiles), VCR (list) and Snowy Village (pictures) in the app, Space Arcade and Teletext in [examples](examples). With `dark`, it can have other colours in the dark: `"dark": { "controlCenter": { "background": "#17191b" } }`.
+To copy from: Standard (tiles), VCR (list) and Snowy Village (pictures) in the app, [OS 27](https://github.com/hertn/os-27) (every button in its own place, clear glass), Space Arcade and Teletext in [examples](examples). With `dark`, it can have other colours in the dark: `"dark": { "controlCenter": { "background": "#17191b" } }`.
 
 ## Preview
 

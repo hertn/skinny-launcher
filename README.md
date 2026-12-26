@@ -83,6 +83,17 @@ Where Settings is depends on the skin: above or below the apps, or to the right 
 
 Hold Home in any app to get to Wi-Fi, Bluetooth, sound, inputs, a sleep timer and more. It looks like the skin you use.
 
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top"><img src="docs/cc-village.jpg" width="100%" alt="The control center in the Snowy Village skin: a wooden sign with snow on it and fairy lights, with pixel-art buttons for Wi-Fi, Bluetooth, sleep timer, sound, inputs, accessibility and turn off"><br><b>Snowy Village</b></td>
+    <td width="50%" align="center" valign="top"><img src="docs/cc-standard.jpg" width="100%" alt="The control center in the Standard skin: a blue glass panel at the top right with round icons for Wi-Fi, Bluetooth, sleep timer, sound output, inputs, accessibility and turn off, over film posters"><br><b>Standard</b></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top"><img src="docs/cc-vcr.jpg" width="100%" alt="The control center in the VCR skin: a blue menu of an old video recorder with a yellow bar on Wi-Fi"><br><b>VCR</b></td>
+    <td width="50%" align="center" valign="top"><img src="docs/cc-arcade.jpg" width="100%" alt="The control center in the Space Arcade skin: a panel with the word Paused and a list in pixel letters, ending with Game over"><br><b>Space Arcade</b></td>
+  </tr>
+</table>
+
 It is off until you turn it on: in Skinny Launcher's Settings choose **Control center**, then **Turn on**, and pick **Skinny Launcher control center** in the list. Android only lets an accessibility service notice the Home button, so it is one. It sees which buttons are pressed on the remote, and nothing of what is on the screen. The first time you open Bluetooth or Sound output, Android asks if Skinny Launcher may use nearby devices: that is for the list of your headphones.
 
 Android does not let apps switch Wi-Fi on and off, so that button opens the TV's network page.

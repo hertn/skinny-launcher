@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skinny Launcher: the Android TV launcher with real skins</title>
+<meta name="description" content="A free, light Android TV launcher with full skins, not just wallpapers and colours. Use a modern skin, an old VCR or a pixel-art village, or make your own.">
+<link rel="canonical" href="https://hertn.github.io/skinny-launcher/">
+<meta name="theme-color" content="#0c0e1c">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Skinny Launcher">
+<meta property="og:title" content="Skinny Launcher: the Android TV launcher with real skins">
+<meta property="og:description" content="A free, light Android TV launcher with full skins, not just wallpapers and colours. Use a modern skin, an old VCR or a pixel-art village, or make your own.">
+<meta property="og:url" content="https://hertn.github.io/skinny-launcher/">
+<meta property="og:image" content="https://hertn.github.io/skinny-launcher/banner.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Four skins of Skinny Launcher: VCR, Snowy Village, Space Arcade and Standard">
+<meta name="twitter:card" content="summary_large_image">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Skinny Launcher",
+  "description": "A free, light Android TV launcher with full skins, not just wallpapers and colours. Use a modern skin, an old VCR or a pixel-art village, or make your own.",
+  "url": "https://hertn.github.io/skinny-launcher/",
+  "applicationCategory": "UtilitiesApplication",
+  "applicationSubCategory": "Android TV launcher",
+  "operatingSystem": "Android TV 8.0 or later",
+  "downloadUrl": "https://github.com/hertn/skinny-launcher/releases/latest",
+  "screenshot": [
+    "https://hertn.github.io/skinny-launcher/vcr.jpg",
+    "https://hertn.github.io/skinny-launcher/village.jpg",
+    "https://hertn.github.io/skinny-launcher/arcade.jpg",
+    "https://hertn.github.io/skinny-launcher/standard.jpg"
+  ],
+  "image": "https://hertn.github.io/skinny-launcher/icon.png",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "hertn",
+    "url": "https://github.com/hertn"
+  },
+  "sameAs": [
+    "https://github.com/hertn/skinny-launcher"
+  ]
+}
+</script>
+
+<style>
+:root{
+  --bg:#0c0e1c; --surface:#151930; --surface-2:#1f2547; --line:#2a3156;
+  --text:#f2f3fa; --text-2:#b3b8d4; --text-3:#8d93b5;
+  --accent:#2a38e8; --accent-2:#ffe94a; --on-accent:#fff; --r:14px;
+  --btn:#2a38e8; --fill:rgba(120,120,128,.24); --fill-2:rgba(120,120,128,.36);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header.hero{text-align:center;padding-top:72px;padding-bottom:40px}
+.hero img.icon{width:min(420px,86vw);height:auto;border-radius:24px}
+h1{font-size:clamp(2.2rem,6vw,3.4rem);line-height:1.08;margin:18px 0 8px;letter-spacing:-.02em}
+h1 span{color:var(--accent-2)}
+.tag{color:var(--text-2);margin:0 0 18px;font-size:1.2rem}
+.lede{max-width:640px;margin:0 auto 28px;font-size:1.1rem}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;text-decoration:none;font-weight:600;font-size:1rem;background:var(--fill);color:var(--text);transition:transform .12s,opacity .12s,background-color .12s}
+.btn:hover{background:var(--fill-2)}
+.btn.primary{background:var(--btn);color:#fff}
+.btn.primary:hover{opacity:.9}
+.btn:active{transform:scale(.97);opacity:.8}
+.btn:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}}
+.note{color:var(--text-3);font-size:.9rem;margin-top:14px}
+figure{margin:0}
+.shot img{width:100%;height:auto;display:block;border-radius:var(--r);border:1px solid var(--line)}
+figcaption{color:var(--text-2);font-size:.9rem;margin-top:8px}
+section{padding-top:56px;padding-bottom:56px;border-top:1px solid var(--line)}
+h2{font-size:1.8rem;margin:0 0 20px;letter-spacing:-.01em}
+h3{font-size:1.05rem;margin:0 0 6px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.card p{margin:0;color:var(--text-2)}
+.shots2{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+ol.steps{padding-left:1.2em}
+ol.steps li{margin-bottom:10px}
+code{background:var(--surface-2);padding:2px 6px;border-radius:6px;font-size:.9em}
+footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--text-3);font-size:.9rem;text-align:center}
+
+.hub{padding-top:16px}
+.hub a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--fill);text-decoration:none;font-weight:600;font-size:.95rem;color:var(--text-2)}
+.hub a:hover{background:var(--fill-2);color:var(--text)}
+.hub a:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+header.hero{padding-top:40px}
+.feat{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(235px,1fr))}
+.feat .card{display:flex;flex-direction:column;gap:6px}
+.ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent-2);margin-bottom:6px}
+.ic svg{width:22px;height:22px}
+
+
+/* screenshots: one big picture, arrows, and a strip of thumbnails under it */
+.gal.wrap{padding-top:40px}
+.gal>*{max-width:960px;margin-left:auto;margin-right:auto}
+section.wrap{padding-top:56px;padding-bottom:56px}   /* .wrap's side padding would otherwise cancel the section spacing */
+@media (max-width:600px){section.wrap{padding-top:40px;padding-bottom:40px}.gal.wrap{padding-top:28px}}
+.gal-stage{position:relative;height:0;padding-top:56.25%;background:#0c0b0e;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden}   /* a 16:9 frame (padding trick: older Safari has no aspect-ratio) */
+.gal-stage img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;display:block}   /* the whole picture always fits, never cropped */
+.gal-btn{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;background:rgba(120,120,128,.24);color:#fff;font-size:28px;line-height:1;cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gal-btn svg{width:22px;height:22px;display:block}
+.gal-btn:hover{background:rgba(120,120,128,.4)}
+.gal-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gal-on{position:absolute;top:50%;transform:translateY(-50%);background:rgba(20,20,24,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}   /* arrows on the big picture */
+.gal-on:hover{background:rgba(40,40,46,.9)}
+.gal-on.gal-prev{left:12px}.gal-on.gal-next{right:12px}
+.gal-cap{margin:12px 0 0;color:rgba(235,235,245,.72);font-size:.95rem;text-align:center;min-height:1.5em}
+.gal-strip{display:flex;gap:10px;margin-top:14px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.gal-strip button:first-child{margin-left:auto}.gal-strip button:last-child{margin-right:auto}   /* centred, but scrolls from the start when it overflows */
+.gal-strip button{flex:0 0 auto;padding:0;border:2px solid transparent;border-radius:9px;background:none;cursor:pointer;opacity:.55;transition:opacity .15s,border-color .15s}
+.gal-strip button:hover{opacity:.85}
+.gal-strip button[aria-current="true"]{opacity:1;border-color:#fff}
+.gal-strip button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gal-strip img{display:block;height:56px;width:auto;border-radius:7px}
+@media (max-width:700px){.gal-strip img{height:44px}.gal-cap{font-size:.88rem}}
+@media (prefers-reduced-motion:reduce){.gal-strip button{transition:none}}
+.gal-stage img{cursor:zoom-in}
+dialog.gal-lb{border:0;padding:0;margin:0;background:transparent;max-width:none;max-height:none;width:100%;height:100%;color:#fff}
+dialog.gal-lb::backdrop{background:rgba(6,6,8,.95)}
+.gal-lb-in{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 72px 76px}
+.gal-lb-in img{display:block;max-width:100%;max-height:calc(100vh - 176px);width:auto;height:auto;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.gal-lb-cap{margin:12px 0 0;color:rgba(235,235,245,.75);font-size:.95rem;text-align:center}
+.gal-lb .gal-btn{position:fixed;top:50%;transform:translateY(-50%);width:48px;height:48px;background:rgba(40,40,46,.88)}
+.gal-lb .gal-btn:hover{background:rgba(70,70,78,.95)}
+.gal-lb .gal-prev{left:12px}.gal-lb .gal-next{right:12px}
+.gal-lb .gal-close{top:14px;right:14px;transform:none}
+#lbImg{cursor:zoom-in;touch-action:none;transform-origin:center;transition:transform .15s;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+#lbImg.zoomed{cursor:grab}#lbImg.drag{transition:none}#lbImg.zoomed.drag{cursor:grabbing}
+.gal-zoom{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(40,40,46,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gal-zoom button{width:40px;height:40px;border:0;border-radius:50%;background:none;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.gal-zoom button:hover{background:rgba(255,255,255,.14)}
+.gal-zoom button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.gal-zoom #lbFit{width:auto;padding:0 14px;border-radius:999px;font-size:.9rem;font-weight:600}
+.gal-zoom span{min-width:52px;text-align:center;font-size:.9rem;font-variant-numeric:tabular-nums;color:rgba(235,235,245,.85)}
+@media (prefers-reduced-motion:reduce){#lbImg{transition:none}}
+@media (max-width:700px){.gal-lb-in{padding:60px 8px 80px}.gal-lb .gal-prev,.gal-lb .gal-next{top:auto;bottom:16px;transform:none}}
+</style>
+</head>
+<body>
+<nav class="hub wrap" aria-label="More by hertn"><a href="https://hertn.github.io/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg> All projects by hertn</a></nav>
+<main>
+  <header class="hero wrap">
+    <h1 style="margin:0 0 18px"><img class="icon" src="logo.png" width="640" height="360" alt="Skinny Launcher, an Android TV launcher with skins"></h1>
+    <p class="tag">Light. Skinnable. Skinny.</p>
+    <p class="lede">An Android TV launcher with real skins, not just wallpapers and colours. It can be a modern TV, an old video recorder or a snowy village in pixel art. Flip through skins with the remote, send new ones from your phone, put your own videos behind the menu, move and hide apps, and more.</p>
+    <div class="cta">
+      <a class="btn primary" href="try.html">Try it in your browser</a>
+      <a class="btn" href="https://github.com/hertn/skinny-launcher/releases/latest" target="_blank" rel="noopener">Download the APK</a>
+      <a class="btn" href="https://hertn.github.io/skinny-launcher-skins/" target="_blank" rel="noopener">Skin library</a>
+      <a class="btn" href="https://github.com/hertn/skinny-launcher" target="_blank" rel="noopener">View on GitHub</a>
+    </div>
+    <p class="note">Free and open source (MIT), no ads. For Android TV and Google TV, Android 8.0 or later.</p>
+  </header>
+
+  <section class="wrap gal" id="gal" aria-label="Screenshots">
+    <div class="gal-stage">
+      <img id="galImg" src="vcr.jpg" alt="The VCR skin: a numbered list of apps in an old video recorder font over a paused home video of fireworks, with the chosen app in a frame">
+      <button type="button" class="gal-btn gal-on gal-prev" id="galPrev" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="gal-btn gal-on gal-next" id="galNext" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <p class="gal-cap" id="galCap">VCR  ·  1 of 7</p>
+    <div class="gal-strip">
+        <button type="button" data-src="vcr.jpg" data-cap="VCR" aria-label="Show: VCR" aria-current="true"><img src="vcr.jpg" alt="The VCR skin: a numbered list of apps in an old video recorder font over a paused home video of fireworks, with the chosen app in a frame" loading="lazy"></button>
+        <button type="button" data-src="village.jpg" data-cap="Snowy Village" aria-label="Show: Snowy Village"><img src="village.jpg" alt="The Snowy Village skin: a pixel-art village at night with fairy lights, a Christmas tree, a train and Santa crossing the moon, with six apps in snowy window frames" loading="lazy"></button>
+        <button type="button" data-src="arcade.jpg" data-cap="Space Arcade, an example skin" aria-label="Show: Space Arcade, an example skin"><img src="arcade.jpg" alt="The Space Arcade skin: a ringed planet, a rocket, a UFO and little aliens in pixel art, with the words Player 1 Select above a row of apps" loading="lazy"></button>
+        <button type="button" data-src="standard.jpg" data-cap="Standard" aria-label="Show: Standard"><img src="standard.jpg" alt="The Standard skin: a calm blue and purple background, the name of the chosen app, and a glass panel with six apps along the bottom" loading="lazy"></button>
+        <button type="button" data-src="flip.jpg" data-cap="Flipping through skins" aria-label="Show: Flipping through skins"><img src="flip.jpg" alt="Settings in the Standard skin: Snowy Village is being looked at, with a preview of it on the left, dots under it, and the line Press OK to use" loading="lazy"></button>
+        <button type="button" data-src="grid.jpg" data-cap="All apps" aria-label="Show: All apps"><img src="grid.jpg" alt="All apps in the Standard skin: a glass panel with the first six apps on top and more rows below, with LiteTV chosen" loading="lazy"></button>
+        <button type="button" data-src="upload.jpg" data-cap="Sending skins from a computer" aria-label="Show: Sending skins from a computer"><img src="upload.jpg" alt="The page for adding skins and videos in a computer browser: a place to drop files on the left, and the skins and videos on the TV with pictures on the right" loading="lazy"></button>
+    </div>
+    <dialog class="gal-lb" id="galLb" aria-label="Screenshot, full size">
+      <div class="gal-lb-in">
+        <img id="lbImg" src="" alt="" draggable="false">
+        <p class="gal-lb-cap" id="lbCap"></p>
+      </div>
+      <button type="button" class="gal-btn gal-prev" id="lbPrev" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="gal-btn gal-next" id="lbNext" aria-label="Next screenshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="gal-btn gal-close" id="lbClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="gal-zoom" role="group" aria-label="Zoom">
+        <button type="button" id="lbOut" aria-label="Zoom out">−</button>
+        <span id="lbZoom" aria-live="polite">100%</span>
+        <button type="button" id="lbIn" aria-label="Zoom in">+</button>
+        <button type="button" id="lbFit" aria-label="Fit to screen">Fit</button>
+      </div>
+    </dialog>
+  </section>
+
+  <section class="wrap" aria-labelledby="why">
+    <h2 id="why">An Android TV launcher with real skins</h2>
+    <p>Most TV launchers let you change the wallpaper, the colours and the icons. The home screen under them stays the same. In Skinny Launcher a skin decides everything: where the apps are, how they move, the font, the sounds and what happens in the background. One skin is a glass dock, another is a numbered list on an old video recorder.</p>
+    <p>You can <a href="try.html">try the skins in your browser</a>, get more from the <a href="https://hertn.github.io/skinny-launcher-skins/" target="_blank" rel="noopener">skin library</a>, or make your own and share it there.</p>
+  </section>
+
+  <section class="wrap" aria-labelledby="skin">
+    <h2 id="skin">Make a skin</h2>
+    <ol class="steps">
+      <li>Get the <a href="https://github.com/hertn/skinny-launcher/blob/main/SKINS.md" target="_blank" rel="noopener">skin guide</a> and a <a href="https://github.com/hertn/skinny-launcher/tree/main/app/src/main/assets/skins" target="_blank" rel="noopener">skin to start from</a>. Give both to an AI, or edit the file yourself.</li>
+      <li>On the TV open Settings → <strong>Add skins and videos</strong>, then open the address it shows on a computer in the same home network.</li>
+      <li>Drop your skin folder on the page. Send it again after every change, and the TV shows the new version at once.</li>
+    </ol>
+  </section>
+
+  <section class="wrap" aria-labelledby="features">
+    <h2 id="features">Features</h2>
+    <div class="feat">
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></div><h3>Skins change everything</h3><p>Layout, background, font, colours, sounds and animations. Flip through them in Settings with a live preview of your own apps, and press OK.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/></svg></div><h3>Make your own</h3><p>A skin is a folder with one text file and some pictures. No code. Write it by hand, or give the guide to an AI and say what you want.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div><h3>Send it from a phone or computer</h3><p>Scan the code on the TV, or open its address and drop the folder in. If the skin has a mistake, the page tells you what and on which line.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></div><h3>Your own videos</h3><p>In the VCR skin a video plays behind the menu and winds as you move. Use your own: the TV turns it into a small copy by itself.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10"/></svg></div><h3>See what your apps have to show</h3><p>The Standard skin shows films and series offered by your apps, such as Jellyfin or Stremio, right on the home screen.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l-3 3 3 3M19 9l3 3-3 3M9 5l3-3 3 3M9 19l3 3 3-3M2 12h20M12 2v20"/></svg></div><h3>Move and hide apps</h3><p>Hold OK on an app to move it, hide it, see its info or uninstall it. Hidden apps wait in Settings.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Light on the TV</h3><p>The Standard skin draws nothing while you do nothing. No ads, no account and no tracking.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.500 8-8 9-4.500-1-8-4-8-9V7z"/></svg></div><h3>Hard to break</h3><p>A skin that does not work is refused with a reason. If one ever stops the launcher, it starts again with the Standard skin.</p></div>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="install">
+    <h2 id="install">Install on Android TV</h2>
+    <ol class="steps">
+      <li>Download the latest <a href="https://github.com/hertn/skinny-launcher/releases/latest" target="_blank" rel="noopener">Skinny Launcher APK</a>.</li>
+      <li>Turn on Developer options on the TV (Settings → Device Preferences → About, tap <strong>Build</strong> 7 times) and enable network debugging.</li>
+      <li>Install it with adb: <code>adb connect &lt;tv-ip&gt;:&lt;port&gt;</code> then <code>adb install -r Skinny-Launcher-x.y.apk</code></li>
+      <li>Open Skinny Launcher, go to its Settings and choose <strong>Use as home screen</strong>.</li>
+    </ol>
+    <p>Some TVs do not let you change the home screen. Skinny Launcher still works there as a normal app. To go back, choose another home app in the TV's settings, or uninstall Skinny Launcher.</p>
+  </section>
+
+  <section class="wrap" aria-labelledby="support">
+    <h2 id="support">Support</h2>
+    <p>Skinny Launcher is free, with no ads or subscriptions. If you enjoy it, you can <a href="https://ko-fi.com/hertn" target="_blank" rel="noopener">buy me a coffee on Ko-fi</a>.</p>
+  </section>
+</main>
+<footer class="wrap">
+  Made by <a href="https://github.com/hertn" target="_blank" rel="noopener">hertn</a> with Claude. <a href="https://hertn.github.io/" target="_blank" rel="noopener">More projects</a>. App names and logos belong to their owners. <a href="https://github.com/hertn/skinny-launcher/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Credits</a>.
+</footer>
+<script>
+(() => {   // the screenshot gallery: arrows, the arrow keys, a swipe or a thumbnail change the big picture
+  const g = document.getElementById('gal'); if (!g) return;
+  const lb = document.getElementById('galLb'), lbImg = document.getElementById('lbImg'), lbCap = document.getElementById('lbCap');
+  const big = document.getElementById('galImg'), cap = document.getElementById('galCap'), th = [...g.querySelectorAll('.gal-strip button')]; let i = 0, resetZoom = () => {};
+  const show = n => {
+    i = (n + th.length) % th.length; const t = th[i], im = t.querySelector('img');
+    big.src = t.dataset.src; big.alt = im.alt; cap.textContent = t.dataset.cap + '  ·  ' + (i + 1) + ' of ' + th.length;
+    lbImg.src = big.src; lbImg.alt = big.alt; lbCap.textContent = cap.textContent; resetZoom();
+    th.forEach((b, k) => b.setAttribute('aria-current', String(k === i))); const sp = t.parentNode, a = t.getBoundingClientRect(), b = sp.getBoundingClientRect(); sp.scrollLeft += a.left + a.width / 2 - b.left - b.width / 2;   // scroll only the strip sideways, never the page
+  };
+  th.forEach((b, k) => b.addEventListener('click', () => show(k)));
+  document.getElementById('galPrev').onclick = () => show(i - 1);
+  document.getElementById('galNext').onclick = () => show(i + 1);
+  // the big picture opens full size; the arrows, keys and swipes keep working there (Esc or a click outside closes)
+  if (lb.showModal) {
+    big.addEventListener('click', () => { lbImg.src = big.src; lbImg.alt = big.alt; lbCap.textContent = cap.textContent; lb.showModal(); });
+    document.getElementById('lbPrev').onclick = () => show(i - 1);
+    document.getElementById('lbNext').onclick = () => show(i + 1);
+    document.getElementById('lbClose').onclick = () => lb.close();
+    lb.addEventListener('click', e => { if (moved) { moved = false; return; } if (e.target === lb || e.target.classList.contains('gal-lb-in')) lb.close(); });
+    // zoom: − / + / Fit, the mouse wheel, a click (real size, again = fit), +/-/0 keys, pinch; drag moves a zoomed picture
+    let z = 1, tx = 0, ty = 0, moved = false, pinch = null; const ptr = new Map(), zl = document.getElementById('lbZoom');
+    const fit = () => lbImg.offsetWidth / (lbImg.naturalWidth || lbImg.offsetWidth || 1);   // fitted size / real size
+    const apply = () => {
+      const mx = Math.max(0, (lbImg.offsetWidth * z - innerWidth) / 2 + 24), my = Math.max(0, (lbImg.offsetHeight * z - innerHeight) / 2 + 24);
+      if (z <= 1) tx = ty = 0; else { tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty)); }
+      lbImg.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`; lbImg.classList.toggle('zoomed', z > 1);
+      zl.textContent = Math.round(z * fit() * 100) + '%';
+    };
+    const zoomAt = (z2, px = innerWidth / 2, py = innerHeight / 2) => {   // keep the point under the mouse/fingers still
+      z2 = Math.max(1, Math.min(Math.max(4, 3 / fit()), z2));
+      const r = lbImg.getBoundingClientRect(), cx = r.left + r.width / 2 - tx, cy = r.top + r.height / 2 - ty;
+      tx = px - cx - (z2 / z) * (px - cx - tx); ty = py - cy - (z2 / z) * (py - cy - ty); z = z2; apply();
+    };
+    resetZoom = () => { z = 1; tx = ty = 0; apply(); };
+    lbImg.addEventListener('load', apply);
+    document.getElementById('lbIn').onclick = () => zoomAt(z * 1.5);
+    document.getElementById('lbOut').onclick = () => zoomAt(z / 1.5);
+    document.getElementById('lbFit').onclick = () => resetZoom();
+    lb.addEventListener('wheel', e => { e.preventDefault(); zoomAt(z * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY); }, { passive: false });
+    lb.addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') zoomAt(z * 1.5); else if (e.key === '-') zoomAt(z / 1.5); else if (e.key === '0') resetZoom(); });
+    lb.addEventListener('pointerdown', e => { if (e.target !== lbImg) moved = false; });
+    lbImg.addEventListener('pointerdown', e => {
+      lbImg.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; lbImg.classList.add('drag');
+      if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z }; }
+    });
+    lbImg.addEventListener('pointermove', e => {
+      const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      if (Math.abs(dx) + Math.abs(dy) > 1) moved = true;
+      if (pinch && ptr.size === 2) { const [a, b] = [...ptr.values()]; zoomAt(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2); }
+      else if (z > 1) { tx += dx; ty += dy; apply(); }
+    });
+    const up = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; if (!ptr.size) lbImg.classList.remove('drag'); };
+    lbImg.addEventListener('pointerup', up); lbImg.addEventListener('pointercancel', up);
+    lbImg.addEventListener('click', e => { if (moved) return; if (z > 1) resetZoom(); else zoomAt(Math.max(2, 1 / fit()), e.clientX, e.clientY); });
+    addEventListener('resize', () => { if (lb.open) apply(); });
+    let x1 = null, multi = false;   // a one-finger swipe flips, but only when not zoomed
+    lb.addEventListener('touchstart', e => { if (e.touches.length > 1) multi = true; else x1 = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener('touchend', e => { if (e.touches.length) return; const m = multi; multi = false; if (x1 === null || m || z > 1) { x1 = null; return; } const dx = e.changedTouches[0].clientX - x1; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); x1 = null; });
+  } else big.style.cursor = 'default';
+  g.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { show(i + 1); e.preventDefault(); } if (e.key === 'ArrowLeft') { show(i - 1); e.preventDefault(); } });
+  let x0 = null; const st = g.querySelector('.gal-stage');
+  st.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  st.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); x0 = null; });
+})();
+</script>
+</body>
+</html>

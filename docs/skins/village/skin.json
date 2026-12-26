@@ -1,0 +1,37 @@
+{
+  "name": "Snowy Village", "font": "pixel.ttf", "uppercase": true,
+  "background": {
+    "color": "#070b26",
+    "scene": { "width": 480, "height": 270, "step": 36, "snow": 6, "things": [
+      {"image": "sky.png"},
+      {"image": "stars.png", "frames": 8, "fps": 4},
+      {"image": "santa.png", "frames": 14, "fps": 8, "at": [[-142, 30]], "speed": 68, "every": 17, "start": 3, "wave": 10, "waveSeconds": 4.2},
+      {"image": "mountains.png", "at": [[0, 80]], "depth": 0.2},
+      {"image": "forest.png", "at": [[0, 136]], "depth": 0.4},
+      {"image": "smoke.png", "frames": 8, "fps": 7, "at": [[58, 82], [112, 88], [192, 77], [269, 86], [318, 84], [413, 79], [476, 89], [542, 78], [613, 85]], "depth": 0.65},
+      {"image": "town.png", "at": [[0, 98]], "depth": 0.65},
+      {"image": "dark.png", "at": [[42, 158], [65, 158], [102, 160], [117, 160], [172, 156], [201, 156], [258, 159], [275, 159], [304, 159], [325, 159], [396, 156], [421, 156], [466, 161], [481, 161], [524, 156], [551, 156], [600, 159], [619, 159]], "depth": 0.65, "every": 25, "shown": 2.3},
+      {"image": "eaves.png", "frames": 2, "fps": 2, "at": [[0, 146]], "depth": 0.65},
+      {"image": "train.png", "frames": 12, "fps": 12, "at": [[-122, 134]], "speed": 62, "every": 15, "start": 4},
+      {"image": "snow.png", "at": [[0, 40]], "depth": 1},
+      {"image": "treelights.png", "frames": 3, "fps": 2, "at": [[376, 76]], "depth": 1},
+      {"image": "sparkle.png", "frames": 6, "fps": 4, "at": [[417, 71]], "depth": 1},
+      {"image": "snowman.png", "frames": 16, "fps": 4, "at": [[356, 162]], "depth": 1},
+      {"image": "lights.png", "frames": 3, "fps": 2}
+    ] }
+  },
+  "clock": { "x": 92, "y": 120, "size": 96, "color": "#fff3cf", "shadow": "#1a1440", "blink": true },
+  "date":  { "x": 98, "y": 243, "size": 32, "color": "#ffd23b" },
+  "apps":  { "layout": "grid", "columns": 6, "x": 92, "y": 848, "width": 256, "gap": 40, "rowGap": 104, "pixels": 4,
+             "dock": { "x": 60, "y": 800, "width": 1800, "height": 240, "open": 152, "names": true,
+                       "restOverlay": { "image": "card.png", "x": 8, "y": 8 }, "restSelectedOverlay": { "image": "card-on.png", "x": 8, "y": 8 } },
+             "overlay": { "image": "window.png", "x": 16, "y": 40 }, "selectedOverlay": { "image": "window-on.png", "x": 16, "y": 40 },
+             "selected": { "grow": 1.21875 }, "name": { "size": 32, "color": "#ffffff" } },
+  "settingsButton": { "x": 1760, "y": 136, "size": 80, "corner": 0, "image": "gear.png", "color": "#ffffff", "background": "#0a0c2c99",
+                      "selected": { "color": "#1a1440", "background": "#ffd23b" } },
+  "menu":  { "preview": { "x": 1160, "y": 684, "width": 600, "border": "#ffd23b", "borderWidth": 4 }, "x": 160, "y": 270, "width": 1600, "rowHeight": 64, "size": 32, "color": "#ffffff", "background": "#0a0c2cd8",
+             "title": { "x": 178, "y": 150, "size": 64, "color": "#ffd23b" },
+             "selected": { "color": "#1a1440", "background": "#ffd23b" } },
+  "options": { "x": 1000, "y": 300, "width": 640, "background": "#0a0c2cf0", "border": "#ffd23b", "borderWidth": 8 },
+  "credits": { "Creator": "hertn", "Font": "Cody Boisclair" }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "VCR", "screen": "4:3", "font": "vcr.ttf", "uppercase": true, "settingsName": "Setup",
+  "background": { "image": "still.jpg", "videos": ["fireworks.mp4"], "onMove": "wind", "shadeLeft": 0.75 },
+  "clock":  { "x": 1342, "y": 70, "size": 76, "color": "#ffffff", "align": "right" },
+  "status": { "x": 98, "y": 70, "size": 76, "color": "#ffffff", "idle": "❚❚ PAUSE", "forward": "►►", "back": "◄◄" },
+  "apps":   { "layout": "list", "x": 80, "y": 188, "width": 510, "rowHeight": 70, "size": 76, "color": "#ffffff", "numbers": true,
+              "selected": { "color": "#161616", "background": "#ffe94a" } },
+  "settingsButton": { "x": 1096, "y": 950, "size": 70, "corner": 0, "textSize": 76, "color": "#ffffff", "selected": { "color": "#161616", "background": "#ffe94a" } },
+  "picture": { "x": 740, "y": 330, "width": 600, "border": "#ffffff", "borderWidth": 5 },
+  "menu":   { "x": 80, "y": 188, "width": 1280, "rowHeight": 70, "size": 76, "color": "#ffffff",
+              "title": { "x": 98, "y": 70, "size": 76, "color": "#ffffff" },
+              "selected": { "color": "#161616", "background": "#ffe94a" } },
+  "options": { "x": 700, "y": 188, "width": 620, "background": "#000000cc", "border": "#ffffff", "borderWidth": 5 },
+  "effects": { "scanlines": 5, "static": 5, "fringe": 2, "roundScreen": 46, "squiggle": true },
+  "animations": { "open": "zoom" },
+  "sounds": { "forward": "click.wav", "back": "click.wav", "open": "spinup.wav" },
+  "credits": { "Creator": "hertn", "Fireworks": "Steven Pavlov", "Funfair": "R-E-AL", "Videos, edited": "CC BY-SA 3.0", "Tape sounds": "Sound Effect Reaction", "Font": "Peter Hull" }
+}

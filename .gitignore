@@ -1,0 +1,12 @@
+build/
+.gradle/
+local.properties
+.DS_Store
+test-skins/nostatus/tape.mp4
+graphify-out/
+# my own test setup
+on-mini.sh
+setup-mini.sh
+tv.sh
+hold.sh
+shots.sh

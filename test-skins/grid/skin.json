@@ -1,0 +1,67 @@
+{
+ "name": "Grid (test)",
+ "screen": "16:9",
+ "font": "sans",
+ "background": {
+  "color": "#15171c"
+ },
+ "clock": {
+  "x": 96,
+  "y": 72,
+  "size": 84,
+  "weight": 600,
+  "color": "#ffffff"
+ },
+ "date": {
+  "x": 336,
+  "y": 108,
+  "size": 36,
+  "color": "#8d93a1"
+ },
+ "apps": {
+  "layout": "grid",
+  "columns": 4,
+  "x": 96,
+  "y": 232,
+  "width": 408,
+  "gap": 32,
+  "rowGap": 32,
+  "corner": 16,
+  "selected": {
+   "grow": 1.06,
+   "border": "#ffffff",
+   "borderWidth": 6
+  },
+  "name": {
+   "show": "never"
+  }
+ },
+ "menu": {
+  "x": 96,
+  "y": 250,
+  "width": 1100,
+  "rowHeight": 92,
+  "size": 40,
+  "color": "#ffffffcc",
+  "corner": 18,
+  "background": "#0c0e14e6",
+  "title": {
+   "x": 96,
+   "y": 96,
+   "size": 76,
+   "weight": 600,
+   "color": "#ffffff"
+  },
+  "selected": {
+   "color": "#10131a",
+   "background": "#ffffff"
+  }
+ },
+ "options": {
+  "x": 1264,
+  "y": 96,
+  "width": 560,
+  "corner": 28,
+  "background": "#0c0e14e6"
+ }
+}

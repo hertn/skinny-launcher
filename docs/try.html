@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Try Skinny Launcher in your browser</title>
+<meta name="description" content="Try Skinny Launcher in your browser: use the arrow keys like a remote and flip through the skins of this Android TV launcher.">
+<link rel="canonical" href="https://hertn.github.io/skinny-launcher/try.html">
+<meta name="theme-color" content="#0c0e1c">
+<link rel="icon" type="image/png" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Try Skinny Launcher in your browser">
+<meta property="og:description" content="Try Skinny Launcher in your browser: use the arrow keys like a remote and flip through the skins of this Android TV launcher.">
+<meta property="og:url" content="https://hertn.github.io/skinny-launcher/try.html">
+<meta property="og:image" content="https://hertn.github.io/skinny-launcher/banner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  --bg:#0c0e1c; --surface:#151930; --surface-2:#1f2547; --line:#2a3156;
+  --text:#f2f3fa; --text-2:#b3b8d4; --text-3:#8d93b5;
+  --accent:#2a38e8; --accent-2:#ffe94a; --on-accent:#fff; --r:14px;
+  --btn:#2a38e8; --fill:rgba(120,120,128,.24); --fill-2:rgba(120,120,128,.36);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header.hero{text-align:center;padding-top:72px;padding-bottom:40px}
+.hero img.icon{width:min(420px,86vw);height:auto;border-radius:24px}
+h1{font-size:clamp(2.2rem,6vw,3.4rem);line-height:1.08;margin:18px 0 8px;letter-spacing:-.02em}
+h1 span{color:var(--accent-2)}
+.tag{color:var(--text-2);margin:0 0 18px;font-size:1.2rem}
+.lede{max-width:640px;margin:0 auto 28px;font-size:1.1rem}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;text-decoration:none;font-weight:600;font-size:1rem;background:var(--fill);color:var(--text);transition:transform .12s,opacity .12s,background-color .12s}
+.btn:hover{background:var(--fill-2)}
+.btn.primary{background:var(--btn);color:#fff}
+.btn.primary:hover{opacity:.9}
+.btn:active{transform:scale(.97);opacity:.8}
+.btn:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}}
+.note{color:var(--text-3);font-size:.9rem;margin-top:14px}
+figure{margin:0}
+.shot img{width:100%;height:auto;display:block;border-radius:var(--r);border:1px solid var(--line)}
+figcaption{color:var(--text-2);font-size:.9rem;margin-top:8px}
+section{padding-top:56px;padding-bottom:56px;border-top:1px solid var(--line)}
+h2{font-size:1.8rem;margin:0 0 20px;letter-spacing:-.01em}
+h3{font-size:1.05rem;margin:0 0 6px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.card p{margin:0;color:var(--text-2)}
+.shots2{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+ol.steps{padding-left:1.2em}
+ol.steps li{margin-bottom:10px}
+code{background:var(--surface-2);padding:2px 6px;border-radius:6px;font-size:.9em}
+footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--text-3);font-size:.9rem;text-align:center}
+
+.hub{padding-top:16px}
+.hub a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--fill);text-decoration:none;font-weight:600;font-size:.95rem;color:var(--text-2)}
+.hub a:hover{background:var(--fill-2);color:var(--text)}
+.hub a:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+header.hero{padding-top:40px}
+.feat{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(235px,1fr))}
+.feat .card{display:flex;flex-direction:column;gap:6px}
+.ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--surface-2);color:var(--accent-2);margin-bottom:6px}
+.ic svg{width:22px;height:22px}
+
+
+
+.hub{display:flex;flex-wrap:wrap;gap:8px}
+.try{max-width:1180px;text-align:center;padding-top:20px;padding-bottom:48px}
+.try h1{font-size:clamp(1.7rem,4vw,2.4rem);margin:8px 0 6px}
+.try .tag{margin-bottom:20px;font-size:1.05rem}
+#tv{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 24px 70px rgba(0,0,0,.5);cursor:pointer}
+#tv:focus-visible{outline:3px solid var(--accent-2);outline-offset:4px}
+.skins{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:20px 0}
+.skins button,.pad button{font:inherit;border:0;cursor:pointer}
+.skins button[aria-pressed=true]{background:var(--accent-2);color:#12141f}
+.remote{display:flex;gap:28px;justify-content:center;align-items:center;flex-wrap:wrap}
+.pad{display:grid;grid-template-columns:repeat(3,60px);grid-template-rows:repeat(3,60px);gap:6px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pad button{border-radius:16px;background:var(--surface-2);color:var(--text);font-weight:600;display:grid;place-items:center}
+.pad button:hover{background:var(--line)}.pad button:active{transform:scale(.94)}
+.pad button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.pad .ok{border-radius:50%;background:var(--btn)}
+.side{display:grid;gap:10px}
+.keys{color:var(--text-2);margin:22px auto 0;max-width:640px}
+kbd{background:var(--surface-2);border-radius:6px;padding:2px 7px;font:inherit;font-size:.9em}
+#says{color:var(--text-3);font-size:.95rem;min-height:1.5em;margin:12px 0 0}
+</style>
+</head>
+<body>
+<nav class="hub wrap" aria-label="More by hertn"><a href="https://hertn.github.io/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg> All projects by hertn</a> <a href="./">About Skinny Launcher</a></nav>
+<main class="wrap try">
+  <h1>Try Skinny Launcher</h1>
+  <p class="tag">Use it like a TV: arrow keys to move, Enter for OK. Pick a skin below.</p>
+  <canvas id="tv" width="1920" height="1080" tabindex="0" role="application" aria-label="A TV with Skinny Launcher. Arrow keys move, Enter is OK, Escape is Back" aria-describedby="says"></canvas>
+  <p id="says" role="status" aria-live="polite">Loading…</p>
+  <div class="skins" id="skins" role="group" aria-label="Skins"></div>
+  <div class="remote">
+    <div class="pad" role="group" aria-label="Remote">
+      <button type="button" data-key="ArrowUp" aria-label="Up" style="grid-area:1/2">▲</button>
+      <button type="button" data-key="ArrowLeft" aria-label="Left" style="grid-area:2/1">◀</button>
+      <button type="button" data-key="Enter" class="ok" style="grid-area:2/2">OK</button>
+      <button type="button" data-key="ArrowRight" aria-label="Right" style="grid-area:2/3">▶</button>
+      <button type="button" data-key="ArrowDown" aria-label="Down" style="grid-area:3/2">▼</button>
+      <button type="button" data-key="Escape" style="grid-area:3/1">Back</button>
+    </div>
+    <div class="side">
+      <button type="button" class="btn" id="sound" aria-pressed="false" style="border:0;font-family:inherit;cursor:pointer">Sound: off</button>
+      <a class="btn primary" href="https://github.com/hertn/skinny-launcher/releases/latest" target="_blank" rel="noopener">Get it for your TV</a>
+      <a class="btn" href="https://github.com/hertn/skinny-launcher/blob/main/SKINS.md" target="_blank" rel="noopener">Make a skin</a>
+    </div>
+  </div>
+  <p class="keys"><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> OK, <kbd>Esc</kbd> back. The apps here are made up. On a TV the launcher shows your own.</p>
+</main>
+<footer class="wrap">
+  Made by <a href="https://github.com/hertn" target="_blank" rel="noopener">hertn</a> with Claude. Fireworks video by Steven Pavlov, CC BY-SA 3.0, edited. <a href="https://github.com/hertn/skinny-launcher/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">All credits</a>.
+</footer>
+<script src="try.js"></script>
+<script>
+const $ = id => document.getElementById(id), tv = $('tv');
+// ?skin= shows one from the skin library first: only files in a GitHub repository, and a skin has no code in it
+const asked = new URLSearchParams(location.search).get('skin') || '', wanted = /^https:\/\/raw\.githubusercontent\.com\/[\w.%\/-]+\/$/.test(asked) ? [{ name: 'This skin', base: asked }] : [];
+const skins = [...wanted, ...[['VCR', 'vcr'], ['Snowy Village', 'village'], ['Space Arcade', 'arcade'], ['Standard', 'standard']].map(([name, id]) => ({ name, base: 'skins/' + id + '/' }))];
+const launcher = tryOn(tv, skins, {
+  told: t => $('says').textContent = t,
+  worn: (n, skin) => { $('skins').children[n].textContent = skins[n].name = skin.name; [...$('skins').children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); if ($('says').textContent === 'Loading…') $('says').textContent = 'Click the TV or press an arrow'; },
+  failed: s => $('says').textContent = s.name + ' could not be loaded. Check your connection and try again.',
+});
+skins.forEach((s, n) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = s.name; b.setAttribute('aria-pressed', false); b.onclick = () => { launcher.wear(n); tv.focus({ preventScroll: true }); }; $('skins').append(b); });
+for (const b of document.querySelectorAll('[data-key]')) {   // a held arrow keeps going
+  let wait, again; const stop = () => { clearTimeout(wait); clearInterval(again); }, key = b.dataset.key;
+  b.onpointerdown = e => { if (e.button) return; stop(); launcher.press(key); if (key.startsWith('Arrow')) wait = setTimeout(() => again = setInterval(() => launcher.press(key, true), 100), 450); };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.oncontextmenu = e => e.preventDefault();
+  b.onclick = e => { if (e.detail === 0) launcher.press(key); };   // from the keyboard
+}
+tv.onclick = () => tv.focus({ preventScroll: true });
+$('sound').onclick = e => { launcher.sound = !launcher.sound; e.target.textContent = 'Sound: ' + (launcher.sound ? 'on' : 'off'); e.target.setAttribute('aria-pressed', launcher.sound); };
+// arrows work at once, but only where they would not take the page's own scrolling away
+if (matchMedia('(pointer:fine)').matches) tv.focus({ preventScroll: true });
+</script>
+</body>
+</html>

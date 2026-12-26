@@ -1,0 +1,76 @@
+{
+ "name": "No status (test)",
+ "screen": "4:3",
+ "font": "sans",
+ "uppercase": true,
+ "settingsName": "Setup",
+ "background": {
+  "videos": [
+   "tape.mp4"
+  ],
+  "onMove": "wind",
+  "shadeLeft": 0.75
+ },
+ "clock": {
+  "x": 1342,
+  "y": 70,
+  "size": 76,
+  "color": "#ffffff",
+  "align": "right"
+ },
+ "apps": {
+  "layout": "list",
+  "x": 80,
+  "y": 188,
+  "width": 510,
+  "rowHeight": 70,
+  "size": 76,
+  "color": "#ffffff",
+  "numbers": true,
+  "selected": {
+   "color": "#161616",
+   "background": "#ffe94a"
+  }
+ },
+ "picture": {
+  "x": 740,
+  "y": 330,
+  "width": 600,
+  "border": "#ffffff",
+  "borderWidth": 5
+ },
+ "menu": {
+  "x": 80,
+  "y": 188,
+  "width": 1280,
+  "rowHeight": 70,
+  "size": 76,
+  "color": "#ffffff",
+  "title": {
+   "x": 98,
+   "y": 70,
+   "size": 76,
+   "color": "#ffffff"
+  },
+  "selected": {
+   "color": "#161616",
+   "background": "#ffe94a"
+  }
+ },
+ "options": {
+  "x": 700,
+  "y": 188,
+  "width": 620,
+  "background": "#000000cc",
+  "border": "#ffffff",
+  "borderWidth": 5
+ },
+ "effects": {
+  "scanlines": 5,
+  "static": 5,
+  "fringe": 2,
+  "roundScreen": 46,
+  "squiggle": true,
+  "openZoom": true
+ }
+}

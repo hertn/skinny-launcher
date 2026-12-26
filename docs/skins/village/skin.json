@@ -1,5 +1,5 @@
 {
-  "name": "Snowy Village", "version": "1.0", "font": "pixel.ttf", "uppercase": true,
+  "name": "Snowy Village", "version": "1.1", "font": "pixel.ttf", "uppercase": true,
   "background": {
     "color": "#070b26",
     "scene": { "width": 480, "height": 270, "step": 36, "snow": 6, "things": [
@@ -34,5 +34,16 @@
              "selected": { "color": "#1a1440", "background": "#ffd23b" } },
   "options": { "x": 1000, "y": 300, "width": 640, "background": "#0a0c2cf0", "border": "#ffd23b", "borderWidth": 8 },
   "sounds": { "forward": "forward.wav", "back": "back.wav", "open": "open.wav" },
+  "controlCenter": { "x": 984, "y": 56, "width": 892, "pad": 44, "pixels": 4, "dim": 0.35, "open": "drop",
+             "picture": { "image": "cc-sign.png", "x": 8, "y": 136 }, "foot": 48,
+             "clock": { "x": 1044, "y": 146, "size": 64, "color": "#fff3cf", "shadow": "#1a1440" },
+             "date": { "x": 1044, "y": 232, "size": 32, "color": "#ffd23b", "shadow": "#000000" },
+             "settings": { "x": 1736, "y": 152, "width": 80, "height": 80, "overlay": { "image": "cc-gear.png", "x": 8, "y": 12 }, "selectedOverlay": { "image": "cc-gear-on.png", "x": 8, "y": 12 } },
+             "buttons": { "x": 1036, "y": 304, "width": 388, "height": 120, "gap": 8, "rowGap": 24, "size": 32, "color": "#ffffff", "valueColor": "#ffd23b", "shadow": "#000000",
+                          "iconSize": 48, "iconColor": "#fff3cf", "iconX": 24, "iconY": 48, "textX": 88, "textY": 32,
+                          "overlay": { "image": "cc-key.png", "x": 8, "y": 12 }, "selectedOverlay": { "image": "cc-key-on.png", "x": 8, "y": 12 }, "selected": { "color": "#1a1440" } },
+             "note": { "height": 104, "rowGap": 36, "iconSize": 0, "textX": 84, "textY": 20, "overlay": { "image": "cc-note.png", "x": 8, "y": 12 }, "selectedOverlay": { "image": "cc-note-on.png", "x": 8, "y": 12 } },
+             "names": { "sleep": "Sleep", "sound": "Sound", "accessibility": "Access-\nibility", "off": "Turn\noff" },
+             "icons": { "wifi": "cc-wifi.png", "bluetooth": "cc-bluetooth.png", "sleep": "cc-sleep.png", "sound": "cc-sound.png", "inputs": "cc-inputs.png", "accessibility": "cc-accessibility.png", "settings": "cc-settings.png", "off": "cc-off.png" } },
   "credits": { "Creator": "hertn", "Font": "Cody Boisclair" }
 }

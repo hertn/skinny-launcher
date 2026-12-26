@@ -28,6 +28,11 @@ fun gridRow(from: Int, down: Int, columns: Int, n: Int): Int {
     return if (row < 0 || row > (n - 1) / columns) from else (from + down * columns).coerceAtMost(n - 1)
 }
 
+/** The noise of a channel with nothing on it. */
+val noise: Bitmap by lazy { val rnd = java.util.Random(7); Bitmap.createBitmap(IntArray(256 * 256) { val v = rnd.nextInt(200) + 20; (255 shl 24) or (v shl 16) or (v shl 8) or v }, 256, 256, Bitmap.Config.ARGB_8888) }
+fun scanlines(strength: Float): BitmapShader { val b = Bitmap.createBitmap(1, 6, Bitmap.Config.ARGB_8888); for (y in 3..5) b.setPixel(0, y, (255 * strength * .053f).toInt() shl 24); return BitmapShader(b, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
+fun sans(weight: Int): Typeface = if (android.os.Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.SANS_SERIF, weight, false) else Typeface.create(if (weight < 400) "sans-serif-light" else "sans-serif", if (weight >= 600) Typeface.BOLD else 0)
+
 /** Draws the skin. It only paints what it is told; MainActivity decides what happens. */
 class Stage(context: Context) : View(context) {
     var skin: Skin? = null; private set
@@ -133,7 +138,6 @@ class Stage(context: Context) : View(context) {
     }
 
     private fun static(c: Canvas, sw: Float, solid: Int) { src.set(0, 0, 160, 90); src.offset((Math.random() * 96).toInt(), (Math.random() * 166).toInt()); r.set(0f, 0f, sw, 1080f); hard.alpha = solid; c.drawBitmap(noise, src, r, hard); hard.alpha = 255 }
-    private val noise by lazy { val rnd = java.util.Random(7); Bitmap.createBitmap(IntArray(256 * 256) { val v = rnd.nextInt(200) + 20; (255 shl 24) or (v shl 16) or (v shl 8) or v }, 256, 256, Bitmap.Config.ARGB_8888) }
 
     /** Gives the picture of a show once it is loaded. */
     var art: (Show) -> Bitmap? = { null }
@@ -221,7 +225,7 @@ class Stage(context: Context) : View(context) {
 
     /** The font for one part of the skin: its own, or the one of the whole skin. */
     private fun wear(face: String?, weight: Int) {
-        p.typeface = (if (face == null) font else faces[face]) ?: if (android.os.Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.SANS_SERIF, weight, false) else Typeface.create(if (weight < 400) "sans-serif-light" else "sans-serif", if (weight >= 600) Typeface.BOLD else 0)
+        p.typeface = (if (face == null) font else faces[face]) ?: sans(weight)
     }
 
     /** Text with y = top of the line. Long text ends in … instead of running out of its box. */
@@ -629,8 +633,7 @@ class Stage(context: Context) : View(context) {
         p.style = Paint.Style.FILL
         if (s.scanlines > 0) {
             if (linesFor != s.scanlines) {
-                val b = Bitmap.createBitmap(1, 6, Bitmap.Config.ARGB_8888); for (y in 3..5) b.setPixel(0, y, alpha(0xFF000000.toInt(), s.scanlines * .053f))
-                linesShader = BitmapShader(b, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT); linesFor = s.scanlines
+                linesShader = scanlines(s.scanlines); linesFor = s.scanlines
             }
             p.color = -1; p.shader = linesShader; c.drawRect(0f, 0f, sw, 1080f, p); p.shader = null
         }

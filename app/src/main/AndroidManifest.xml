@@ -8,6 +8,13 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- the shows other apps offer for the home screen; asked for only by skins with a shelf. Their pictures may be on a server at home, hence cleartext -->
     <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
+    <!-- the control center lists paired headphones and connects them -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <!-- and shows whether Wi-Fi is connected -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <queries>
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent>
         <intent><action android:name="android.settings.SETTINGS" /></intent>
@@ -24,6 +31,10 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+        <service android:name=".ControlService" android:exported="true" android:label="@string/control_name" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/control" />
+        </service>
         <receiver android:name=".UpdateAnswer" android:exported="false" />
     </application>
 </manifest>

@@ -1,5 +1,5 @@
 {
-  "name": "Standard", "version": "1.0", "screen": "16:9", "font": "sans",
+  "name": "Standard", "version": "1.1", "screen": "16:9", "font": "sans",
   "background": { "color": "#0b0e16" },
   "effects": { "glass": true, "smooth": true },
   "clock": { "x": 1744, "y": 62, "size": 44, "weight": 600, "color": "#ffffff", "align": "right" },
@@ -16,5 +16,13 @@
              "title": { "x": 120, "y": 140, "size": 72, "weight": 600, "color": "#ffffff" },
              "selected": { "color": "#10131a", "background": "#ffffff" } },
   "options": { "x": 1280, "y": 140, "width": 540, "corner": 36, "background": "#0c0e1480" },
+  "controlCenter": { "x": 1152, "y": 48, "width": 720, "corner": 56, "background": "#4d5894", "backgroundEnd": "#171c36", "border": "#ffffff38", "borderWidth": 2, "dim": 0.3, "open": "slide",
+             "clock": { "x": 1196, "y": 80, "size": 76, "weight": 600, "color": "#ffffff" },
+             "date": { "x": 1198, "y": 169, "size": 28, "color": "#ffffffb8" },
+             "settings": { "x": 1743, "y": 101, "width": 84, "height": 84, "corner": 42, "background": "#ffffff26", "iconSize": 40 },
+             "buttons": { "x": 1188, "y": 231, "width": 314, "height": 132, "gap": 20, "corner": 36, "size": 27, "valueSize": 23, "color": "#ffffff", "valueColor": "#ffffffa8", "background": "#ffffff24",
+                          "iconSize": 38, "iconBackground": "#ffffff2e", "iconOn": "#2f7bff", "iconX": 20, "textX": 110,
+                          "selected": { "color": "#10131a", "background": "#ffffff", "grow": 1.06, "shadow": 0.5 } },
+             "note": { "height": 112 } },
   "credits": { "Creator": "hertn" }
 }

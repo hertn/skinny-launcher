@@ -42,6 +42,7 @@ Standard, Snowy Village and VCR come with the app. Space Arcade and Teletext are
 - Send skins and videos from a phone (scan the code on the TV) or a computer (drag and drop). A skin with a mistake is refused, with the reason and the line
 - Your own videos behind the menu, in skins that use one, like VCR. The TV turns the first two minutes into a small copy and deletes the original
 - The Standard skin shows films and series offered by your apps, such as Jellyfin or Stremio. The TV asks once for permission
+- Control center: hold Home in any app for a sleep timer, inputs, sound output and more. It looks and moves like your skin
 - Hold OK on an app to open, move, hide or uninstall it, or to pick what it shows on the top shelf
 - The Standard skin draws nothing while you do nothing
 - If a skin ever stops the launcher, it starts again with the Standard skin
@@ -73,9 +74,24 @@ Some TVs do not let you change the home screen. Skinny Launcher still works ther
 | OK | Open the app |
 | Hold OK / Menu | Open, Move, Top shelf, Hide, App info, Uninstall |
 | Back | One step back in menus |
+| Hold Home | Open the control center, once it is turned on |
 | 0-9 | Open an app by its number, in skins with numbers |
 
 Where Settings is depends on the skin: above or below the apps, or to the right of a list.
+
+## Control center
+
+Hold Home in any app to get to Wi-Fi, Bluetooth, sound, inputs, a sleep timer and more. It looks like the skin you use.
+
+It is off until you turn it on: in Skinny Launcher's Settings choose **Control center**, then **Turn on**, and pick **Skinny Launcher control center** in the list. Android only lets an accessibility service notice the Home button, so it is one. It sees which buttons are pressed on the remote, and nothing of what is on the screen. The first time you open Bluetooth or Sound output, Android asks if Skinny Launcher may use nearby devices: that is for the list of your headphones.
+
+Android does not let apps switch Wi-Fi on and off, so that button opens the TV's network page.
+
+If Android 13 or newer says the setting is restricted, install the app with `adb` as above, or turn it on from a computer (this replaces other accessibility services that are on):
+
+```
+adb shell settings put secure enabled_accessibility_services app.skinnylauncher/app.skinnylauncher.ControlService
+```
 
 ## Make a skin
 

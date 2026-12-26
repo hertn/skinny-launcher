@@ -18,6 +18,24 @@ class SkinTest {
     @Test fun builtInSkinsAreCompleteAndTheirFilesExist() = dir.listFiles()!!.filter { it.isDirectory }.forEach { d ->
         Skin.parse(text(d.name)).files.forEach { assertTrue("${d.name}/$it", File(d, it).exists()) }
     }
+    @Test fun everySkinHasAControlCenter() {
+        for (s in dir.listFiles()!!.filter { it.isDirectory }.map { Skin.parse(text(it.name)) } + Skin.parse(sample) + Skin.parse(arcadeText)) {
+            val c = s.control; val sw = if (s.wide) 1920 else 1440; assertTrue(s.name, c.x >= 0 && c.x + c.width <= sw && c.fonts.all { it in s.files })
+            // eight buttons and a notice fit on the screen
+            val end = if (c.note.y >= 0) c.note.y + c.note.height else c.keys.y + (8 + c.keys.columns - 1) / c.keys.columns * (c.keys.height + c.keys.rowGap) - c.keys.rowGap + c.note.rowGap + c.note.height; assertTrue("${s.name} ends at $end", end <= 1080)
+        }
+        assertEquals("drop", Skin.parse(text("village")).control.open); assertEquals("slide", Skin.parse(sample).control.open)
+    }
+    @Test fun controlCenterMistakesAreNamed() {
+        assertTrue(error(text("vcr").replace("\"inputs\": \"Input\"", "\"input\": \"Input\"")).contains("no button \"input\""))
+        assertTrue(error(text("vcr").replace("\"dim\": 1, \"open\": \"static\"", "\"dim\": 1, \"open\": \"zoom\"")).contains("\"controlCenter.open\" must be one of: slide, drop"))
+    }
+    @Test fun arrowsInTheControlCenter() {
+        fun to(at: Int, side: Int, down: Int, columns: Int = 2, n: Int = 7) = nextKey(at, side, down, columns, n, true, true)
+        assertEquals(1, to(0, 1, 0)); assertEquals(1, to(1, 1, 0)); assertEquals(6, to(6, 1, 0)); assertEquals(6, to(5, 0, 1)); assertEquals(7, to(6, 0, 1)); assertEquals(6, to(7, 0, -1)); assertEquals(-1, to(0, 0, -1)); assertEquals(1, to(-1, 0, 1)); assertEquals(3, to(3, 1, 0, 1))
+        assertEquals(6, nextKey(6, 0, 1, 2, 7, true, false)); assertEquals(0, nextKey(0, 0, -1, 2, 7, false, false))
+    }
+    @Test fun sleepTimerGoesRound() { assertEquals(15, nextSleep(0, 1)); assertEquals(30, nextSleep(23, 1)); assertEquals(15, nextSleep(23, -1)); assertEquals(0, nextSleep(120, 1)); assertEquals(120, nextSleep(0, -1)); assertEquals(0, nextSleep(15, -1)) }
     private val arcade = File("../examples/Space Arcade"); private val arcadeText = File(arcade, "skin.json").readText()
     @Test fun shippedSkinsNameTheirMakers() { (dir.listFiles()!!.filter { it.isDirectory }.map { text(it.name) } + arcadeText).forEach { assertEquals("hertn", Skin.parse(it).credits["Creator"]) }; assertTrue(Skin.parse(sample).credits.isEmpty()) }
     @Test fun creditsAreWords() = assertTrue(error(arcadeText.replace("\"Creator\": \"hertn\"", "\"Creator\": 5")).contains("\"credits.Creator\" must be text in quotes"))

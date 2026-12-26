@@ -6,8 +6,6 @@ import android.content.*
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
-import android.media.AudioAttributes
-import android.media.SoundPool
 import android.media.tv.TvContract
 import android.media.tv.TvInputManager
 import android.net.Uri
@@ -25,14 +23,21 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
+fun clockText(c: Context): String = DateFormat.getTimeFormat(c).format(Date())
+fun dateText(c: Context) = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Date()).toString().replace(",", "")
+/** HDMI and the like, without what is plugged into them. */
+fun Context.inputs() = try { (getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager)?.tvInputList.orEmpty().filter { it.isPassthroughInput && it.parentId == null && !it.isHidden(this) } }
+    catch (e: RuntimeException) { Log.w("inputs", "the TV does not tell", e); emptyList() }
+
 class MainActivity : Activity() {
+    companion object { const val ASK = "ask for Bluetooth" }
     private lateinit var stage: Stage; private lateinit var tape: TapeView; private lateinit var root: FrameLayout
     private lateinit var library: Library; private lateinit var shelf: SkinShelf; private lateinit var prefs: SharedPreferences
     private val main = Handler(Looper.getMainLooper()); private val worker = Executors.newSingleThreadExecutor()
     private var all: List<App> = emptyList(); private var skinId = "standard"; private var skinNames = emptyMap<String, String>()
-    private var sounds: SoundPool? = null; private var soundIds = emptyMap<String, Int>()
+    private val sounds by lazy { Sounds(shelf, prefs) }
     private var actions: List<() -> Unit> = emptyList(); private var steps: List<((Int) -> Unit)?> = emptyList()
-    private var held = false; private var heldArrow = 0; private var lastSound = 0L; private var heldSteps = 0; private var cameFrom = 0; private var choosing: String? = null; private var resumed = false; private var page = ""; private var onlySkins = false; private var iconFromHome = false; private var lastButton = 0
+    private var held = false; private var heldArrow = 0; private var heldSteps = 0; private var cameFrom = 0; private var choosing: String? = null; private var resumed = false; private var page = ""; private var onlySkins = false; private var iconFromHome = false; private var lastButton = 0
     private var tried = "standard"; private var appsChanged = false
 
     private val packages = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = loadApps() }
@@ -55,20 +60,21 @@ class MainActivity : Activity() {
         if (trying != null) notice("The skin \"$trying\" stopped the launcher, so this is the standard one")
         worker.execute { shelf.ids() }   // makes the skins folder, so people can copy a skin in before ever opening Settings
         stage.onChosen = { main.removeCallbacks(turn); main.postDelayed(turn, 160) }; stage.art = { art.get(it) }
-        loadApps()
+        loadApps(); if (state == null) ask(intent)
     }
 
     override fun onStart() { super.onStart(); registerReceiver(minute, IntentFilter().apply { addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED) }); time() }
     override fun onStop() { unregisterReceiver(minute); savePosition(); super.onStop() }
-    override fun onResume() { super.onResume(); resumed = true; stage.without = missing(); stage.awake = true; stage.zoomDone(); loadShows(); if (tape.visibility == View.VISIBLE) tape.onResume() }
+    override fun onResume() { super.onResume(); resumed = true; stage.without = missing(); stage.awake = true; stage.zoomDone(); if (stage.mode == Mode.MENU && page == "control center") controlPage(); loadShows(); if (tape.visibility == View.VISIBLE) tape.onResume() }
     override fun onPause() { resumed = false; stage.awake = false; main.removeCallbacks(turn); releaseArrow(); closePhone(); if (tape.visibility == View.VISIBLE) tape.onPause(); super.onPause() }
-    override fun onDestroy() { SkinUpdates.changed = {}; SkinUpdates.replaced = {}; unregisterReceiver(packages); sounds?.release(); worker.shutdown(); artist.shutdown(); art.close(); super.onDestroy() }
-    override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); repeat(4) { back() } }
+    override fun onDestroy() { SkinUpdates.changed = {}; SkinUpdates.replaced = {}; unregisterReceiver(packages); sounds.release(); worker.shutdown(); artist.shutdown(); art.close(); super.onDestroy() }
+    override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); repeat(4) { back() }; ask(intent) }
+    /** For the control center: which headphones are paired is something Android asks the owner about. */
+    private fun ask(intent: Intent?) { if (Build.VERSION.SDK_INT >= 31 && intent?.getBooleanExtra(ASK, false) == true) requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 3) }
 
     private fun time() {
-        val now = Date()
-        stage.clock = DateFormat.getTimeFormat(this).format(now)
-        stage.date = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), now).toString().replace(",", ""); stage.invalidate()
+        stage.clock = clockText(this)
+        stage.date = dateText(this); stage.invalidate()
     }
 
     private fun loadApps() = worker.execute {
@@ -108,7 +114,7 @@ class MainActivity : Activity() {
             chosenApp()?.let { a -> found[a.id]?.let { art.want(it.take(7)) } }; stage.apps.take(stage.skin?.apps?.columns ?: 0).forEach { a -> found[a.id]?.let { art.want(it.take(7)) } }
         } }
     }
-    override fun onRequestPermissionsResult(code: Int, asked: Array<String>, given: IntArray) { if (code == 2) { loadShows(); if (stage.mode == Mode.MENU && page == "") settings(stage.line) } }
+    override fun onRequestPermissionsResult(code: Int, asked: Array<String>, given: IntArray) { if (code == 3) notice(if (given.firstOrNull() == 0) "Ready. Hold Home again" else "Without that permission the control center cannot see your headphones"); if (code == 2) { loadShows(); if (stage.mode == Mode.MENU && page == "") settings(stage.line) } }
 
     /** Waits until the arrows rest on an app. Artwork that fills the screen goes on to the next every few seconds. */
     private val turn = Runnable { turnTo(if (chosenApp()?.id == showOf && stage.shown != null && stage.shown!!.row.isEmpty()) showAt + 1 else 0) }
@@ -183,10 +189,7 @@ class MainActivity : Activity() {
     /** Everything a skin is made of, read from its files. A still picture next to tapes is only for the preview. */
     private fun outfit(id: String, preview: Boolean = false): Outfit {
         val skin = shelf.load(id, prefs.getBoolean("$id/dark", false))
-        val faces = skin.fonts.associateWith { f ->
-            if (!id.startsWith("my/")) Typeface.createFromAsset(assets, "skins/$id/$f")
-            else Typeface.Builder(shelf.file(id, f)).build() ?: throw SkinError("The font \"$f\" cannot be read")
-        }
+        val faces = skin.fonts.associateWith { shelf.font(id, it) }
         val image = skin.image?.takeIf { preview || skin.videos.isEmpty() }?.let { f ->
             val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             shelf.open(id, f).use { BitmapFactory.decodeStream(it, null, o) }
@@ -194,23 +197,16 @@ class MainActivity : Activity() {
             o.inJustDecodeBounds = false
             shelf.open(id, f).use { BitmapFactory.decodeStream(it, null, o) } ?: throw SkinError("The picture \"$f\" cannot be read")
         }
-        fun small(f: String) = fitting(id, f, 1920) ?: throw SkinError("The picture \"$f\" cannot be read")
+        fun small(f: String) = shelf.picture(id, f, 1920) ?: throw SkinError("The picture \"$f\" cannot be read")
         val scene = skin.scene?.let { sc -> ScenePainter(sc, sc.things.map { small(it.image) }) }
         val extras = listOfNotNull(skin.settingsButton?.image, *skin.settingsButton?.buttons.orEmpty().map { it.image }.toTypedArray(), skin.apps.overlay?.image, skin.apps.selectedOverlay?.image, skin.apps.dock?.restOverlay?.image, skin.apps.dock?.restSelectedOverlay?.image, skin.picture?.settings).plus(skin.decorations.mapNotNull { it.image } + skin.decorations.flatMap { it.choices }).distinct().associateWith { small(it) }
         return Outfit(skin, faces, image, scene, extras)
     }
 
-    /** A picture from a skin, at most about [widest] across. */
-    private fun fitting(id: String, f: String, widest: Int): Bitmap? {
-        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; shelf.open(id, f).use { BitmapFactory.decodeStream(it, null, o) }
-        o.inSampleSize = 1; while (o.outWidth / o.inSampleSize > widest) o.inSampleSize *= 2
-        o.inJustDecodeBounds = false; return shelf.open(id, f).use { BitmapFactory.decodeStream(it, null, o) }
-    }
-
     /** The skin's own pictures, only for apps that are here: a skin can bring hundreds. Slow. */
     private fun icons(id: String, skin: Skin, apps: List<App>): Map<String, Bitmap> {
         val here = apps.mapTo(hashSetOf("settings")) { it.id }
-        return skin.icons.filterKeys { it in here }.mapNotNull { (app, f) -> try { fitting(id, f, 960)?.let { app to it } } catch (e: java.io.IOException) { Log.w("skin", "no picture $f", e); null } }.toMap()
+        return skin.icons.filterKeys { it in here }.mapNotNull { (app, f) -> try { shelf.picture(id, f, 960)?.let { app to it } } catch (e: java.io.IOException) { Log.w("skin", "no picture $f", e); null } }.toMap()
     }
     private fun loadIcons() {
         val id = skinId; val skin = stage.skin ?: return; if (skin.icons.isEmpty()) return; val apps = all
@@ -220,7 +216,7 @@ class MainActivity : Activity() {
     private fun dress(id: String) {
         val new = outfit(id); val skin = new.skin
         savePosition(); skinId = id; looked = null; new.on(stage); stage.picked = face(id); stage.without = missing(); stage.winding = 0
-        loadSounds(id, skin); insertTape(); placeTape(); loadIcons(); if (resumed) loadShows()
+        sounds.load(id, skin); insertTape(); placeTape(); loadIcons(); if (resumed) loadShows()
     }
 
     private var looked: Pair<String, Bitmap>? = null; @Volatile private var looking = ""
@@ -258,25 +254,7 @@ class MainActivity : Activity() {
 
     private fun placeTape() { val w = root.width; val h = root.height; if (w > 0) tape.layoutParams = FrameLayout.LayoutParams(if (stage.skin!!.wide) w else h * 4 / 3, h, Gravity.CENTER) }
 
-    private fun loadSounds(id: String, skin: Skin) {
-        // not here on the main thread: release() waits for loading to end, and a TV whose decoder is stuck never ends it
-        sounds?.let { old -> thread { old.release() } }; sounds = null; soundIds = emptyMap()
-        val wanted = mapOf("forward" to skin.forward, "back" to skin.back, "open" to skin.open).filterValues { it != null }
-        if (wanted.isEmpty()) return
-        val pool = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build()).build()
-        soundIds = wanted.mapValues { (_, f) -> if (id.startsWith("my/")) pool.load(shelf.file(id, f!!).path, 1) else pool.load(assets.openFd("skins/$id/$f"), 1) }
-        sounds = pool
-    }
-    /** 0 is off, 5 is what the skin is made for, 10 is almost three times that. */
-    private val volume get() = prefs.getInt("volume", 5)
-
-    private fun sound(name: String) {
-        if (volume == 0) return
-        // flipping fast: the first sound is heard, the rest stay in the background, and no two are quite the same
-        val now = SystemClock.uptimeMillis(); val base = if (name == "open") .4f else if (now - lastSound < 350) .13f else .28f; lastSound = now
-        val v = (base * Math.pow(volume / 5.0, 1.5).toFloat()).coerceAtMost(1f)
-        soundIds[name]?.let { sounds?.play(it, v, v, 1, 0, .97f + Math.random().toFloat() * .06f) }
-    }
+    private fun sound(name: String) = sounds.play(name)
 
     private fun wind(dir: Int) { if (stage.skin!!.videos.isNotEmpty()) tape.push(dir); stage.squiggle(dir); sound(if (dir > 0) "forward" else "back") }
 
@@ -318,7 +296,7 @@ class MainActivity : Activity() {
             val all = tapes(skin); useTape(all[Math.floorMod(all.indexOf(tapeName(skin)) + d, all.size)]); wind(d)
         }
         if (skin.videos.isNotEmpty()) choice("Static", "${staticLevel(skin)}") { d -> prefs.edit().putInt(setting("static"), (staticLevel(skin) + d).coerceIn(0, 16)).apply(); tape.static = staticLevel(skin) }
-        if (soundIds.isNotEmpty()) choice("Sound", if (volume == 0) "Off" else "$volume") { d -> prefs.edit().putInt("volume", (volume + d).coerceIn(0, 10)).apply(); lastSound = 0; sound("forward") }
+        if (sounds.any) choice("Sound", if (sounds.volume == 0) "Off" else "${sounds.volume}") { d -> prefs.edit().putInt("volume", (sounds.volume + d).coerceIn(0, 10)).apply(); sounds.fresh(); sound("forward") }
         add("Add skins and videos", page = true) { phone() }
         add("Get more skins", page = true) { libraryPage() }
         add("Skin credits", page = true) { skinCredits() }
@@ -328,6 +306,7 @@ class MainActivity : Activity() {
         add("Hidden apps", "${all.count { it.id in library.hidden }}", page = true) { hiddenApps() }
         if (!isHome()) add("Use as home screen") { askHome() }
         heading = "System"
+        add("Control center", if (ControlService.on) "On" else "Off", page = true) { controlPage() }
         add("TV settings", page = true) { open(Intent(Settings.ACTION_SETTINGS)) }
         add("About Skinny Launcher", page = true) { Updates.check(this); about() }
         }
@@ -345,6 +324,16 @@ class MainActivity : Activity() {
         page = "icon"; val all = stage.skin!!.choices
         menu(Mode.MENU, "Icon", all.map { f -> Item(Line(faceName(f))) { prefs.edit().putString(setting("face"), f).apply(); stage.picked = f; looked = null; if (home) back() else settings(cameFrom) } }, all.indexOf(stage.picked?.takeIf { it in all } ?: stage.skin!!.decorations.first { it.choices.isNotEmpty() }.image))
         stage.gallery = all
+    }
+
+    /** Android wants the owner of the TV to turn this on, in a list of its own. */
+    private fun controlPage() {
+        page = "control center"; val on = ControlService.on
+        menu(Mode.MENU, "Control center", listOf(
+            Item(Line("Now", if (on) "On" else "Off")) { },
+            Item(Line("To open it", "Hold Home")) { },
+            Item(Line(if (on) "Turn off" else "Turn on", "In Accessibility", page = true)) { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+            Item(Line("Back")) { back() }), 2)
     }
 
     private fun skinCredits() {
@@ -400,9 +389,6 @@ class MainActivity : Activity() {
     }
     private fun switchLight() { prefs.edit().putBoolean("$skinId/dark", !stage.skin!!.isDark).apply(); wear(skinId) }
     private fun store() = "com.android.vending".let { packageManager.getLeanbackLaunchIntentForPackage(it) ?: packageManager.getLaunchIntentForPackage(it) }
-    /** HDMI and the like, without what is plugged into them. */
-    private fun inputs() = try { (getSystemService(TV_INPUT_SERVICE) as? TvInputManager)?.tvInputList.orEmpty().filter { it.isPassthroughInput && it.parentId == null && !it.isHidden(this) } }
-        catch (e: RuntimeException) { Log.w("inputs", "the TV does not tell", e); emptyList() }
     private fun missing(skin: Skin? = stage.skin) = setOfNotNull("inputs".takeIf { inputs().isEmpty() }, "store".takeIf { store() == null }, "light".takeIf { skin?.hasDark != true })
     private fun inputPage() {
         page = "inputs"

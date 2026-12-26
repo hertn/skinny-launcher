@@ -6,7 +6,9 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import java.io.File
 
@@ -108,6 +110,15 @@ class SkinShelf(private val context: Context) {
     /** Only the name, for looking through the list. A skin too broken to read goes by its folder name. */
     fun name(id: String): String = try { org.json.JSONObject(open(id, "skin.json").use { it.readBytes().decodeToString() }).getString("name") }
         catch (e: java.io.IOException) { id.removePrefix("my/") } catch (e: org.json.JSONException) { id.removePrefix("my/") }
+
+    fun asset(id: String, name: String) = context.assets.openFd("skins/$id/$name")
+    fun font(id: String, f: String): Typeface = if (!id.startsWith("my/")) Typeface.createFromAsset(context.assets, "skins/$id/$f") else Typeface.Builder(file(id, f)).build() ?: throw SkinError("The font \"$f\" cannot be read")
+    /** A picture from a skin, at most about [widest] across. */
+    fun picture(id: String, f: String, widest: Int): Bitmap? {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; open(id, f).use { BitmapFactory.decodeStream(it, null, o) }
+        o.inSampleSize = 1; while (o.outWidth / o.inSampleSize > widest) o.inSampleSize *= 2
+        o.inJustDecodeBounds = false; return open(id, f).use { BitmapFactory.decodeStream(it, null, o) }
+    }
 
     fun load(id: String, dark: Boolean = false): Skin {
         val skin = Skin.parse(open(id, "skin.json").use { it.readBytes().decodeToString() }, dark)

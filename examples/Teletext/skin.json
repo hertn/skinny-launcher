@@ -1,5 +1,5 @@
 {
-  "name": "Teletext", "version": "1.0", "screen": "4:3", "font": "bedstead.otf", "settingsName": "100 Settings",
+  "name": "Teletext", "version": "1.1", "screen": "4:3", "font": "bedstead.otf", "settingsName": "100 Settings",
   "background": { "color": "#000000", "image": "page.png" },
   "clock": { "x": 1350, "y": 62, "size": 56, "color": "#ffff00", "align": "right" },
   "page":  { "x": 90, "y": 62, "size": 56, "color": "#ffffff" },
@@ -12,5 +12,11 @@
              "title": { "x": 90, "y": 150, "size": 100, "color": "#ffff00" },
              "selected": { "color": "#0000ff", "background": "#ffff00" } },
   "options": { "x": 740, "y": 292, "width": 620, "background": "#0000ff", "border": "#ffffff", "borderWidth": 6 },
+  "controlCenter": { "x": 0, "y": 0, "width": 1440, "height": 1080, "background": "#000000", "dim": 1, "open": "fade",
+             "title": { "x": 90, "y": 130, "size": 100, "color": "#ffff00", "idle": "Control" },
+             "date":  { "x": 90, "y": 62, "size": 56, "color": "#00ff00" },
+             "clock": { "x": 1350, "y": 62, "size": 56, "color": "#ffff00", "align": "right" },
+             "buttons": { "columns": 1, "x": 72, "y": 292, "width": 1296, "height": 68, "gap": 0, "textX": 18, "size": 56, "color": "#ffffff", "valueColor": "#00ffff", "background": "#0000ff", "selected": { "color": "#0000ff", "background": "#ffff00" } },
+             "note": { "y": 920, "color": "#00ff00", "background": "#000000" } },
   "credits": { "Creator": "hertn", "Font": "Ben Harris" }
 }

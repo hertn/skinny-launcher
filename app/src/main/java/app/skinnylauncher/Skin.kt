@@ -236,6 +236,47 @@ class Apps(b: Block) {
     init { b.block("name") { n -> nameColor = n.color("color", 0xFFFFFFFF.toInt()); nameSize = n.num("size", 34f, 8f, 200f); if (n.str("show", "selected", "selected", "never") == "never") nameSize = 0f; nameFont = n.font() } }
 }
 
+/** The look of the buttons in the control center. The notice and the gear take from [like] what they do not say themselves. */
+class Keys(b: Block, like: Keys? = null) {
+    val columns: Int = b.num("columns", like?.columns?.toFloat() ?: 2f, 1f, 4f).toInt(); val x: Float = b.num("x", like?.x); val y: Float = b.num("y", if (like == null) null else -1f)
+    val width: Float = b.num("width", like?.let { it.width * it.columns + it.gap * (it.columns - 1) }, 10f); val height: Float = b.num("height", like?.height, 10f)
+    val gap: Float = b.num("gap", like?.gap ?: 20f, 0f); val rowGap: Float = b.num("rowGap", like?.rowGap ?: gap, 0f); val corner: Float = b.num("corner", like?.corner ?: 0f, 0f)
+    val size: Float = b.num("size", like?.size, 8f, 200f); val valueSize: Float = b.num("valueSize", like?.valueSize ?: size, 8f, 200f); val weight: Int = b.num("weight", like?.weight?.toFloat() ?: 600f, 100f, 900f).toInt()
+    val color: Int = b.color("color", like?.color); val valueColor: Int = b.color("valueColor", like?.valueColor ?: color); val shadow: Int = b.color("shadow", like?.shadow ?: 0); val background: Int = b.color("background", like?.background ?: 0)
+    /** 0 leaves the pictures out. With an iconBackground they stand on a round spot, in iconOn while the thing is on. */
+    val iconSize: Float = b.num("iconSize", like?.iconSize ?: 0f, 0f, 400f); val iconColor: Int = b.color("iconColor", like?.iconColor ?: color); val iconBackground: Int = b.color("iconBackground", like?.iconBackground ?: 0); val iconOn: Int = b.color("iconOn", like?.iconOn ?: iconBackground)
+    val iconX: Float = b.num("iconX", like?.iconX ?: 20f, 0f); val iconY: Float = b.num("iconY", like?.iconY ?: 0f, 0f)
+    val textX: Float = b.num("textX", like?.textX ?: 20f, 0f); val textY: Float = b.num("textY", like?.textY ?: 0f, 0f)
+    val overlay: Overlay? = b.block("overlay", ::Overlay) ?: like?.overlay; val selectedOverlay: Overlay? = b.block("selectedOverlay", ::Overlay) ?: like?.selectedOverlay
+    val selected: Picked = b.block("selected", ::Picked) ?: like?.selected ?: throw SkinError("\"controlCenter.buttons\" needs \"selected\""); val font: String? = b.font() ?: like?.font
+}
+
+/** The panel that opens over everything while Home is held. */
+class Control(b: Block) {
+    val x = b.num("x", null); val y = b.num("y", null); val width = b.num("width", null, 100f); val corner = b.num("corner", 0f, 0f); val pixels = b.num("pixels", 0f, 0f, 20f).toInt()
+    /** Without a height it is as high as what is in it, with [pad] under the last thing. */
+    val height = b.num("height", 0f, 0f, 1080f); val pad = b.num("pad", 36f, 0f)
+    val background = b.color("background", 0); val backgroundEnd = b.color("backgroundEnd", background); val border = b.color("border", 0); val borderWidth = b.num("borderWidth", 0f, 0f, 40f)
+    /** How much darker the rest of the screen gets. */
+    val dim = b.num("dim", .3f, 0f, 1f)
+    /** A picture as the panel. Its lowest [foot] always stays at the bottom, however high the panel is. */
+    val picture = b.block("picture", ::Overlay); val foot = b.num("foot", 0f, 0f)
+    val open = b.str("open", "slide", "slide", "drop", "fade", "static")
+    val clock = b.block("clock", ::Words); val date = b.block("date", ::Words); val title = b.block("title", ::Words); val titleText = title?.idle.orEmpty().ifEmpty { "Control center" }
+    val keys = b.needed("buttons") { Keys(it) }
+    val note = b.block("note") { Keys(it, keys) } ?: Keys(Block(JSONObject(), "controlCenter.note", ""), keys)
+    /** The gear as a button of its own. Without it Settings is one of the buttons. */
+    val settings = b.block("settings") { Keys(it, keys) }
+    val names = b.block("names") { it.allTexts() }.orEmpty().also { known(it) }; val icons = b.block("icons") { it.allFiles() }.orEmpty().also { known(it) }
+    private fun known(m: Map<String, String>) { m.keys.firstOrNull { it !in ALL }?.let { throw SkinError("\"controlCenter\" has no button \"$it\". There are: ${ALL.joinToString(", ")}") } }
+    fun time(closing: Boolean) = when (open) { "drop" -> if (closing) 420f else 900f; "static" -> if (closing) 380f else 620f; "fade" -> if (closing) 160f else 220f; else -> if (closing) 220f else 360f }
+    val fonts = listOfNotNull(clock?.font, date?.font, title?.font, keys.font, note.font, settings?.font).filter { it != "sans" }.toSet()
+    val files = icons.values.toSet() + listOfNotNull(picture, keys.overlay, keys.selectedOverlay, note.overlay, note.selectedOverlay, settings?.overlay, settings?.selectedOverlay).map { it.image }
+    private companion object { val ALL = listOf("wifi", "bluetooth", "sleep", "sound", "inputs", "accessibility", "settings", "off", "note") }
+}
+
+private fun light(c: Int) = ((c shr 16 and 255) * 3 + (c shr 8 and 255) * 6 + (c and 255)) / 2550f
+
 class Skin private constructor(b: Block, val isDark: Boolean) {
     /** The same skin in other colours, for the button that switches between light and dark. */
     var hasDark = false; private set
@@ -263,6 +304,9 @@ class Skin private constructor(b: Block, val isDark: Boolean) {
     val apps = b.needed("apps", ::Apps); val picture = b.block("picture", ::Frame)
     val settingsButton = b.block("settingsButton", ::Button)
     val menu = b.needed("menu", ::Rows); val options = b.needed("options", ::Frame)
+    private val ownControl = b.block("controlCenter", ::Control)
+    /** Its own control center, or a plain one in the colours of its menu. */
+    val control: Control by lazy { ownControl ?: plainControl() }
     var scanlines = 0f; var static = 0; var fringe = 0f; var round = 0f; var squiggle = false; var glass = false; var smooth = false
     var forward: String? = null; var back: String? = null; var open: String? = null
 
@@ -279,10 +323,26 @@ class Skin private constructor(b: Block, val isDark: Boolean) {
         b.block("sounds") { s -> forward = s.file("forward"); back = s.file("back"); open = s.file("open") }
     }
 
+    private fun plainControl(): Control {
+        fun hex(c: Int) = "#%06x%02x".format(c and 0xFFFFFF, c ushr 24)
+        fun see(c: Int, by: Int) = (by shl 24) or (c and 0xFFFFFF)
+        val ink = menu.color or (255 shl 24); val behind = listOf(options.background, menu.background, backColor).firstOrNull { it ushr 24 > 0 } ?: 0
+        val back = see(if (kotlin.math.abs(light(behind) - light(ink)) > .4f) behind else if (light(ink) > .5f) 0x14161c else 0xf4f4f6, 0xFF); val round = minOf(maxOf(menu.corner, options.corner), 40f)
+        val on = menu.selected.background.takeIf { it ushr 24 > 0 } ?: ink; val onInk = if (kotlin.math.abs(light(menu.selected.color) - light(on)) > .25f) menu.selected.color else if (light(on) > .5f) 0x111111 else 0xffffff
+        val x = (if (wide) 1920 else 1440) - 768; fun o(vararg p: Pair<String, Any>) = JSONObject().apply { p.forEach { put(it.first, it.second) } }
+        val face = menu.font?.let { arrayOf<Pair<String, Any>>("font" to it) } ?: emptyArray()
+        val json = o("x" to x, "y" to 48, "width" to 720, "corner" to round, "background" to hex(back), "border" to hex(see(ink, 0x30)), "borderWidth" to 2, "open" to if (animations.open == "static") "static" else if (animations.move == "steps") "fade" else "slide",
+            "clock" to o("x" to x + 44, "y" to 84, "size" to 72, "weight" to 600, "color" to hex(ink), *face), "date" to o("x" to x + 46, "y" to 174, "size" to 28, "color" to hex(see(ink, 0xB8)), *face),
+            "settings" to o("x" to x + 592, "y" to 92, "width" to 84, "height" to 84, "corner" to if (round > 0) 42 else 0, "iconSize" to 40),
+            "buttons" to o("x" to x + 36, "y" to 238, "width" to 314, "height" to 128, "gap" to 20, "corner" to round * .7f, "size" to 27, "valueSize" to 23, "color" to hex(ink), "valueColor" to hex(see(ink, 0xA8)), "background" to hex(see(ink, 0x1c)),
+                "iconSize" to 40, "iconX" to 24, "textX" to 88, "selected" to o("color" to hex(see(onInk, 255)), "background" to hex(see(on, 255)), "border" to hex(menu.selected.border), "borderWidth" to menu.selected.borderWidth), *face))
+        val text = json.toString(); return Control(Block(json, "controlCenter", text))
+    }
+
     val fonts: Set<String> = b.fonts
 
     /** Every file the skin asks for. */
-    val files: List<String> get() = otherFiles + (fonts + icons.values + decorations.mapNotNull { it.image } + decorations.flatMap { it.choices }).toList() + listOfNotNull(image, forward, back, open, settingsButton?.image, *settingsButton?.buttons.orEmpty().map { it.image }.toTypedArray(), apps.overlay?.image, apps.selectedOverlay?.image, apps.dock?.restOverlay?.image, apps.dock?.restSelectedOverlay?.image, picture?.settings) + videos + (scene?.things?.map { it.image } ?: emptyList())
+    val files: List<String> get() = otherFiles + (fonts + icons.values + decorations.mapNotNull { it.image } + decorations.flatMap { it.choices }).toList() + ownControl?.files.orEmpty() + listOfNotNull(image, forward, back, open, settingsButton?.image, *settingsButton?.buttons.orEmpty().map { it.image }.toTypedArray(), apps.overlay?.image, apps.selectedOverlay?.image, apps.dock?.restOverlay?.image, apps.dock?.restSelectedOverlay?.image, picture?.settings) + videos + (scene?.things?.map { it.image } ?: emptyList())
 
     companion object {
         /** Both the light and the dark skin are read, so a mistake in either is found at once. */

@@ -112,6 +112,38 @@ Draw them 16:9, 640 x 360 is plenty (or in the `shape` of your tiles). See-throu
 
 `names` in `dock`: true shows the name of the chosen app in the first row too. `"smooth": true` in `effects`: springy tiles, a gliding bar in Settings, tiles that wiggle while they are moved.
 
+## Control center
+
+Holding Home opens the control center over any app: clock, Wi-Fi, Bluetooth, sleep timer, sound, inputs, accessibility, settings, turn off, and a notice when a skin has an update. Every skin has one: without `controlCenter` it is a plain panel in the colours of `menu`. A button the TV has no use for is left out, and the devices to choose from come in the same buttons, so leave room for eight and expect fewer. (Needs Skinny Launcher 1.2. Older versions ignore it, so a skin that has one still works there.)
+
+`controlCenter` is the panel:
+
+- **x**, **y**, **width**, `corner`, `background`, `backgroundEnd` (fades into this one), `border`, `borderWidth`. Without `height` it is as high as what is in it, with `pad` under the last thing.
+- `dim` (0-1): how much darker the rest of the screen gets.
+- `open`: the animation, for opening and closing. Pick one:
+  - `"slide"` (without `open`): in from the right, and back out
+  - `"drop"`: falls from the top and bounces, then is pulled up again
+  - `"fade"`: appears and disappears softly
+  - `"static"`: TV noise like changing the channel, then an old TV going off
+- `picture`: a PNG as the panel, with `image`, `x` and `y` as in `overlay`. Make it for the highest panel: a lower one leaves out some of its middle and keeps the lowest `foot`. With `pixels`, each dot of every picture here becomes a block this big.
+- `clock`, `date` and `title` as elsewhere. The words of the title are its `idle`, or "Control center".
+- **buttons**: **x**, **y**, **width**, **height** of the first one, `columns` (2; with 1 it is a list with the values at the right), `gap`, `rowGap`, `corner`, **size**, `valueSize`, `weight`, **color**, `valueColor`, `shadow`, `background`, `font`, `overlay`, `selectedOverlay`, **selected**. Pictures: `iconSize` (0 for none), `iconColor`, `iconBackground` (a round spot behind it), `iconOn` (that spot while the thing is on), `iconX`, `iconY`. Words: `textX`, `textY`.
+- `note` is the notice under the buttons, `settings` a round or square button with the gear, with its own `x`, `y`, `width` and `height`. Both take everything else from `buttons`. Without `settings` it is one of the buttons.
+- `names` and `icons` give buttons other words and pictures: `wifi`, `bluetooth`, `sleep`, `sound`, `inputs`, `accessibility`, `settings`, `off`, and `note` (picture only). `\n` in a name starts a new line. The pictures are drawn in one colour.
+
+The smallest one that works:
+
+```json
+"controlCenter": {
+  "x": 1152, "y": 48, "width": 720, "background": "#171c36", "open": "drop",
+  "clock": { "x": 1190, "y": 80, "size": 76, "color": "#ffffff" },
+  "buttons": { "x": 1188, "y": 220, "width": 314, "height": 128, "size": 27, "color": "#ffffff",
+               "selected": { "color": "#10131a", "background": "#ffffff" } }
+}
+```
+
+To copy from: Standard (tiles), VCR (list) and Snowy Village (pictures) in the app, Space Arcade and Teletext in [examples](examples). With `dark`, it can have other colours in the dark: `"dark": { "controlCenter": { "background": "#17191b" } }`.
+
 ## Preview
 
 Settings shows a small picture of the skin that is being looked at. The TV draws it itself. `preview` in `menu` says where in your skin: **x**, **y**, **width**, `corner`, `border`, `borderWidth`; without it, it is at the bottom right. A skin with `videos` can give an `image` too, and the preview shows that instead of the tape.

@@ -1,5 +1,5 @@
 {
-  "name": "VCR", "version": "1.0", "screen": "4:3", "font": "vcr.ttf", "uppercase": true, "settingsName": "Setup",
+  "name": "VCR", "version": "1.1", "screen": "4:3", "font": "vcr.ttf", "uppercase": true, "settingsName": "Setup",
   "background": { "image": "still.jpg", "videos": ["funfair.mp4"], "onMove": "wind", "shadeLeft": 0.75 },
   "clock":  { "x": 1342, "y": 70, "size": 76, "color": "#ffffff", "align": "right" },
   "status": { "x": 98, "y": 70, "size": 76, "color": "#ffffff", "idle": "❚❚ PAUSE", "forward": "►►", "back": "◄◄" },
@@ -14,5 +14,11 @@
   "effects": { "scanlines": 5, "static": 5, "fringe": 2, "roundScreen": 46, "squiggle": true },
   "animations": { "open": "static" },
   "sounds": { "forward": "click.wav", "back": "click.wav", "open": "spinup.wav" },
+  "controlCenter": { "x": 0, "y": 0, "width": 1440, "height": 1080, "corner": 46, "background": "#1420c8", "dim": 1, "open": "static",
+              "title": { "x": 98, "y": 70, "size": 76, "color": "#ffffff" },
+              "clock": { "x": 1342, "y": 70, "size": 76, "color": "#ffffff", "align": "right" },
+              "buttons": { "columns": 1, "x": 80, "y": 188, "width": 1280, "height": 70, "gap": 0, "textX": 18, "size": 76, "color": "#ffffff", "selected": { "color": "#161616", "background": "#ffe94a" } },
+              "note": { "y": 930, "color": "#ffe94a" },
+              "names": { "inputs": "Input", "off": "Power off" } },
   "credits": { "Creator": "hertn", "Fireworks": "Steven Pavlov", "Funfair": "R-E-AL", "Videos, edited": "CC BY-SA 3.0", "Tape sounds": "Sound Effect Reaction", "Font": "Peter Hull" }
 }

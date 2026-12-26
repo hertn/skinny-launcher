@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2
+
+- Control center: hold Home in any app for Wi-Fi, Bluetooth, sleep timer, inputs and more, and to switch the sound between the TV and your Bluetooth headphones. Turn it on in Settings
+- It looks and moves like the skin: glass in Standard, a snowy sign in Snowy Village, a blue menu in VCR
+- Skins can design their own and pick how it opens and closes: `controlCenter`
+
 ## 1.1
 
 - Snowy Village has 8-bit sounds

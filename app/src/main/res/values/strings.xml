@@ -1,0 +1,4 @@
+<resources>
+    <string name="control_name">Skinny Launcher control center</string>
+    <string name="control_what">Hold the Home button to open the control center over any app. To notice that, it sees which buttons are pressed on the remote. It cannot see what is on the screen, and it keeps and sends nothing.</string>
+</resources>

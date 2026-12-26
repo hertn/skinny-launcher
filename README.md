@@ -34,7 +34,7 @@ An Android TV launcher with real skins. Most TV launchers let you change the wal
   </tr>
 </table>
 
-Standard, Snowy Village and VCR come with the app. Space Arcade and Teletext are in the [skin library](https://hertn.github.io/skinny-launcher-skins/).
+Standard, Snowy Village and VCR come with the app. [Space Arcade](https://github.com/hertn/space-arcade) and [Teletext](https://github.com/hertn/teletext) are in the [skin library](https://hertn.github.io/skinny-launcher-skins/).
 
 ## Features
 

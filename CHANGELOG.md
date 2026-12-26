@@ -6,6 +6,7 @@
 - Skins can have a light and a dark version
 - Skins can have an icon to pick from a set
 - Skins from the skin library can be updated on the TV: Settings shows "Update available"
+- VCR starts with the funfair video. Fireworks is still there, under Tape in Settings
 - Wide app logos are no longer cut off on square tiles
 
 ## 1.0

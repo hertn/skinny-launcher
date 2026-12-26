@@ -21,7 +21,7 @@ An Android TV and Google TV launcher with real skins. Most TV launchers let you 
 
 <table>
   <tr>
-    <td width="50%" align="center" valign="top"><img src="docs/vcr.jpg" width="100%" alt="The VCR skin: a numbered list of apps in an old video recorder font over a paused home video of fireworks, with the chosen app in a frame"><br><b>VCR</b></td>
+    <td width="50%" align="center" valign="top"><img src="docs/vcr.jpg" width="100%" alt="The VCR skin: a numbered list of apps in an old video recorder font over a paused home video of a funfair ride, with the chosen app in a frame"><br><b>VCR</b></td>
     <td width="50%" align="center" valign="top"><img src="docs/village.jpg" width="100%" alt="The Snowy Village skin: a pixel-art village at night with fairy lights, a Christmas tree, a train and Santa crossing the moon, with six apps in snowy window frames"><br><b>Snowy Village</b></td>
   </tr>
   <tr>

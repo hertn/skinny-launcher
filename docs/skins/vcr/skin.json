@@ -1,6 +1,6 @@
 {
   "name": "VCR", "version": "1.0", "screen": "4:3", "font": "vcr.ttf", "uppercase": true, "settingsName": "Setup",
-  "background": { "image": "still.jpg", "videos": ["fireworks.mp4"], "onMove": "wind", "shadeLeft": 0.75 },
+  "background": { "image": "still.jpg", "videos": ["funfair.mp4"], "onMove": "wind", "shadeLeft": 0.75 },
   "clock":  { "x": 1342, "y": 70, "size": 76, "color": "#ffffff", "align": "right" },
   "status": { "x": 98, "y": 70, "size": 76, "color": "#ffffff", "idle": "❚❚ PAUSE", "forward": "►►", "back": "◄◄" },
   "apps":   { "layout": "list", "x": 80, "y": 188, "width": 510, "rowHeight": 70, "size": 76, "color": "#ffffff", "numbers": true,

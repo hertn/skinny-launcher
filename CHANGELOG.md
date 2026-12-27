@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1
+
+- OS 27 and other skins with clear glass move much more smoothly on slower TVs: about 60 pictures a second instead of 40 on a Philips from 2019
+- Right on the last app of a row stays there, and so does Left on the first one. Down goes to the next row
+- OK and Back make their sound when the button goes down, not when it is let go
+- Sounds keep their pitch when you press fast. Only the clicks of a tape still vary a little
+
 ## 1.4
 
 - The Back button can have a sound of its own. OS 27 has one, from its version 1.2

@@ -1,5 +1,5 @@
 {
-  "name": "OS 27", "version": "1.2", "screen": "16:9", "font": "Inter-Medium.ttf",
+  "name": "OS 27", "version": "1.3", "screen": "16:9", "font": "Inter-Medium.ttf",
   "background": { "image": "wallpaper.jpg", "color": "#0b0e16" },
   "effects": { "glass": true, "smooth": true },
   "animations": { "move": "smooth", "open": "none" },

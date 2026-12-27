@@ -1,7 +1,10 @@
 package app.skinnylauncher
 
 import android.graphics.*
+import android.annotation.TargetApi
 import android.os.Build
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -96,5 +99,21 @@ class Glass {
         for (b in behind) if (b.solid > .004f) { p.color = ((b.solid * 255).toInt() shl 24) or 0xFFFFFF; p.colorFilter = if (b.edge != null) vivid else null; c.drawBitmap(b.picture, null, b.place, p); p.colorFilter = null; if (bends) squeezed(c, b, if (b.edge != null) vivid else null, b.edge != null) }
         tint(); c.restore()
         for (b in behind) if (b.solid > .004f) rim(c, b, x, y, w, h, r, if (bends) push else 0f)
+    }
+}
+
+/** Finished pieces of glass, kept on the graphics chip so that a frame only has to lay them down. */
+@TargetApi(29)
+class Panes {
+    // only a few: each one holds on to its picture. More than one frame ever uses, which is two pictures behind two pieces
+    private val kept = object : android.util.LruCache<List<Any>, RenderNode>(6) { override fun entryRemoved(evicted: Boolean, key: List<Any>, old: RenderNode, new: RenderNode?) = old.discardDisplayList() }
+
+    /** [k]: how many dots of the TV make one of ours. [paint] is only asked when there is no such piece yet. */
+    fun draw(c: Canvas, what: List<Any>, solid: Float, k: Float, x: Float, y: Float, w: Float, h: Float, paint: (Canvas) -> Unit) {
+        if (solid <= .004f) return
+        val left = floor(x * k).toInt(); val top = floor(y * k).toInt(); val key = what + k
+        val node = kept.get(key) ?: RenderNode("glass").also { it.setPosition(left, top, ceil((x + w) * k).toInt(), ceil((y + h) * k).toInt()); it.setUseCompositingLayer(true, null); kept.put(key, it) }
+        if (!node.hasDisplayList()) { val n = node.beginRecording(); try { n.translate(-left.toFloat(), -top.toFloat()); n.scale(k, k); paint(n) } finally { node.endRecording() } }
+        node.alpha = solid; c.save(); c.scale(1 / k, 1 / k); c.drawRenderNode(node); c.restore()
     }
 }

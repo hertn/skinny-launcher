@@ -97,6 +97,7 @@ class SkinTest {
     @Test fun gridEdgesStay() {
         assertEquals(2, gridRow(2, -1, 4, 10)); assertEquals(8, gridRow(8, 1, 4, 10))
         assertEquals(9, gridRow(7, 1, 4, 10)); assertEquals(1, gridRow(5, -1, 4, 10))
+        assertEquals(3, gridSide(3, 1, 4, 10)); assertEquals(4, gridSide(4, -1, 4, 10)); assertEquals(0, gridSide(0, -1, 4, 10)); assertEquals(9, gridSide(9, 1, 4, 10)); assertEquals(6, gridSide(5, 1, 4, 10))
     }
     @Test fun sceneIsRead() {
         val scene = Skin.parse(text("village")).scene!!; val santa = scene.things.first { it.image == "santa.png" }

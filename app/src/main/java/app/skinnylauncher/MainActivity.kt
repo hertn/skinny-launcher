@@ -470,13 +470,14 @@ class MainActivity : Activity() {
         stage.invalidate()
     }
 
-    private fun launch() {
-        if (stage.inShelf) { val intent = offers().getOrNull(stage.shown?.takeIf { it.count > 0 }?.index ?: showAt)?.let { shows.open(it) }; sound("open"); if (intent != null) go(intent) else notice("That cannot be opened"); return }
-        if (stage.onFace) { sound("open"); return facePage(home = true) }
-        if (stage.selected >= stage.apps.size) { sound("open"); return press(stage.buttons.getOrNull(stage.selected - stage.apps.size)?.does) }
+    /** [heard]: its sound came when the button went down. */
+    private fun launch(heard: Boolean = false) {
+        if (!heard) sound("open")
+        if (stage.inShelf) { val intent = offers().getOrNull(stage.shown?.takeIf { it.count > 0 }?.index ?: showAt)?.let { shows.open(it) }; if (intent != null) go(intent) else notice("That cannot be opened"); return }
+        if (stage.onFace) { return facePage(home = true) }
+        if (stage.selected >= stage.apps.size) { return press(stage.buttons.getOrNull(stage.selected - stage.apps.size)?.does) }
         val app = stage.apps[stage.selected]
         val intent = Intent(Intent.ACTION_MAIN).addCategory(if (app.tv) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER).setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        sound("open")
         go(intent)
     }
 
@@ -508,6 +509,7 @@ class MainActivity : Activity() {
         if (stage.selected >= n) return   // on the Settings button: only the way back leaves it
         val from = stage.selected; val list = stage.skin!!.apps.layout == "list"
         val to = if (rows) gridRow(from, d, stage.skin!!.apps.columns, n) else if (list && heldSteps == 0) Math.floorMod(from + d, n)   // a held key stops at the end instead of going round
+             else if (stage.skin!!.apps.layout == "grid" && stage.mode != Mode.MOVE) gridSide(from, d, stage.skin!!.apps.columns, n)   // an app that is being moved can go round the corner
              else (from + d).coerceIn(0, n - 1)
         if (to == from) return
         if (stage.mode == Mode.MOVE) { stage.apps = stage.apps.toMutableList().apply { add(to, removeAt(from)) } }
@@ -571,14 +573,14 @@ class MainActivity : Activity() {
             }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A -> {
                 val app = stage.apps.getOrNull(stage.selected)
-                if (down && e.repeatCount == 0) held = true
+                if (down && e.repeatCount == 0) { held = true; if (stage.mode == Mode.LIST) sound("open") }
                 else if (down && held && stage.mode == Mode.LIST && !stage.inShelf && app != null && (e.isLongPress || e.eventTime - e.downTime > 500)) { held = false; options(app) }
                 else if (!down && held) {
                     held = false
-                    when (stage.mode) { Mode.LIST -> launch(); Mode.MOVE -> back(); Mode.PHONE -> { }; else -> { if (stage.mode == Mode.MENU && page == "") cameFrom = stage.line; actions[stage.line]() } }
+                    when (stage.mode) { Mode.LIST -> launch(true); Mode.MOVE -> back(); Mode.PHONE -> { }; else -> { if (stage.mode == Mode.MENU && page == "") cameFrom = stage.line; actions[stage.line]() } }
                 }
             }
-            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> if (!down) { if (stage.mode != Mode.LIST || stage.inShelf) sound("close"); back() }
+            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> if (!down) back() else if (e.repeatCount == 0 && (stage.mode != Mode.LIST || stage.inShelf)) sound("close")
             KeyEvent.KEYCODE_MENU -> if (!down && stage.mode == Mode.LIST && !stage.inShelf) stage.apps.getOrNull(stage.selected)?.let { options(it) }
             in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> if (stage.skin!!.apps.pages > 0) { if (!down && stage.mode == Mode.LIST) type(e.keyCode - KeyEvent.KEYCODE_0) } else if (!down && stage.mode == Mode.LIST && stage.skin!!.apps.numbers) {
                 val n = Math.floorMod(e.keyCode - KeyEvent.KEYCODE_0 - 1, 10); if (n < stage.apps.size) { stage.selected = n; launch() }

@@ -2,6 +2,7 @@ package app.skinnylauncher
 
 import android.content.Context
 import android.graphics.*
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import kotlin.math.abs
@@ -27,6 +28,9 @@ fun gridRow(from: Int, down: Int, columns: Int, n: Int): Int {
     val row = from / columns + down
     return if (row < 0 || row > (n - 1) / columns) from else (from + down * columns).coerceAtMost(n - 1)
 }
+
+/** Where Left or Right leads in a grid of [n] places: never into another row. */
+fun gridSide(from: Int, side: Int, columns: Int, n: Int): Int { val to = from + side; return if (to in 0 until n && Math.floorDiv(to, columns) == from / columns) to else from }
 
 /** The noise of a channel with nothing on it. */
 val noise: Bitmap by lazy { val rnd = java.util.Random(7); Bitmap.createBitmap(IntArray(256 * 256) { val v = rnd.nextInt(200) + 20; (255 shl 24) or (v shl 16) or (v shl 8) or v }, 256, 256, Bitmap.Config.ARGB_8888) }
@@ -113,7 +117,7 @@ class Stage(context: Context) : View(context) {
 
     private fun shelf(c: Canvas, s: Skin, sw: Float): Boolean {
         val words = s.shelf ?: return false
-        val style = s.animations.background; val f = fade()
+        val style = s.animations.background; val f = fade(); val moves = style == "slide" || style == "static"
         for ((q, a0) in posters()) {
             val new = q === poster; if (style == "static" && f < 1 && new == f < .5f && lastPoster != null) continue
             val a = if (f < 1 && (style == "slide" || style == "static") && poster != null) 1f else a0
@@ -127,9 +131,11 @@ class Stage(context: Context) : View(context) {
                 val h = 600f; val w = h * b.width / b.height; val x = sw - w - 150; r.set(x, 160f, x + w, 160 + h)
                 c.save(); path.rewind(); path.addRoundRect(r, 24f, 24f, Path.Direction.CW); c.clipPath(path); c.drawBitmap(b, null, r, p); c.restore()
             }
-            shades(c, s, sw, a)
+            if (moves) shades(c, s, sw, a)
             c.restore()
         }
+        // once over both looks the same as once over each, and is half the work
+        if (!moves) posters().maxOfOrNull { it.second }?.let { shades(c, s, sw, it) }
         if (style == "static" && f < 1) { static(c, sw, (sin(f * Math.PI) * 235).toInt()) }
         return fade() < 1f || (poster?.picture != null && SystemClock.uptimeMillis() - posterAt < 1400)
     }
@@ -137,12 +143,15 @@ class Stage(context: Context) : View(context) {
     private fun wide(b: Bitmap?) = b != null && b.width > b.height * 1.3f
     /** A new picture settles gently into its place. */
     private fun settling(q: Poster) = 1.06f - .06f * if (q === poster) ((SystemClock.uptimeMillis() - posterAt) / 1400f).coerceIn(0f, 1f).let { 1 - (1 - it) * (1 - it) * (1 - it) } else 1f
-    private var shadeOf = 0f to 0f; private var low: Shader? = null; private var left: Shader? = null
+    private var shadeOf = 0f to 0f; private var dark: Bitmap? = null
+    /** Darker towards the bottom and the left. A small picture blown up: one layer for the graphics chip, two gradients were two. */
     private fun shades(c: Canvas, s: Skin, sw: Float, a: Float) {
-        val k = (s.shelf?.shade ?: 1f); if (k <= 0) return; p.style = Paint.Style.FILL; p.color = (a * 255).toInt() shl 24 or 0xFFFFFF
-        if (shadeOf != k to sw) { shadeOf = k to sw; low = LinearGradient(0f, 380f, 0f, 1080f, 0, (k * 0xD0).toInt() shl 24, Shader.TileMode.CLAMP); left = LinearGradient(0f, 0f, sw * .62f, 0f, (k * 0x90).toInt() shl 24, 0, Shader.TileMode.CLAMP) }
-        p.shader = low; c.drawRect(0f, 380f, sw, 1080f, p)
-        p.shader = left; c.drawRect(0f, 0f, sw * .62f, 1080f, p); p.shader = null
+        val k = (s.shelf?.shade ?: 1f); if (k <= 0) return
+        if (shadeOf != k to sw || dark == null) { shadeOf = k to sw; dark = Bitmap.createBitmap(IntArray(240 * 135) { i ->
+            val low = k * 0xD0 / 255 * (((i / 240 + .5f) * 8 - 380) / 700).coerceIn(0f, 1f); val left = k * 0x90 / 255 * (1 - (i % 240 + .5f) / 240 / .62f).coerceIn(0f, 1f)
+            ((1 - (1 - low) * (1 - left)) * 255).roundToInt() shl 24
+        }, 240, 135, Bitmap.Config.ARGB_8888) }
+        p.shader = null; p.style = Paint.Style.FILL; p.color = (a * 255).toInt() shl 24 or 0xFFFFFF; r.set(0f, 0f, sw, 1080f); c.drawBitmap(dark!!, null, r, p)
     }
 
     private fun static(c: Canvas, sw: Float, solid: Int) { src.set(0, 0, 160, 90); src.offset((Math.random() * 96).toInt(), (Math.random() * 166).toInt()); r.set(0f, 0f, sw, 1080f); hard.alpha = solid; c.drawBitmap(noise, src, r, hard); hard.alpha = 255 }
@@ -228,20 +237,31 @@ class Stage(context: Context) : View(context) {
         val f = frost ?: return; c.save(); if (corner > 0) { path.rewind(); r.set(x, y, x + w, y + h); path.addRoundRect(r, corner, corner, Path.Direction.CW); c.clipPath(path) } else c.clipRect(x, y, x + w, y + h)
         r.set(0f, 0f, sw, 1080f); p.shader = null; p.color = ((strength * 255).toInt() shl 24) or 0xFFFFFF; c.drawBitmap(f, null, r, p); c.restore()
     }
-    private val glass = Glass()
+    private val glass = Glass(); private var panes: Panes? = null
     /** Some part of this skin is clear glass. */
     val clear get() = skin?.let { s -> s.apps.dock?.clear == true || s.decorations.any { it.glass } } == true
     /** The control center is open and has a clock of its own. */
     var quiet = false; set(v) { if (field != v) { field = v; invalidate() } }
     private fun cover(b: Bitmap, sw: Float, z: Float = 1f): RectF { val k = maxOf(sw / b.width, 1080f / b.height) * z; return RectF((sw - b.width * k) / 2, (1080 - b.height * k) / 2, (sw + b.width * k) / 2, (1080 + b.height * k) / 2) }
     /** Everything behind a piece of clear glass, the lowest first. */
-    private fun behind(sw: Float): List<Behind> {
+    private fun behind(sw: Float, settled: Boolean = false): List<Behind> {
         val all = ArrayList<Behind>(); (wallpaper?.takeIf { clear } ?: frost)?.let { all += Behind(it, cover(it, sw)) }
-        for ((q, a) in posters()) { val b = q.picture?.takeIf { wide(it) }; all += if (b != null) Behind(b, cover(b, sw, settling(q)), a) else Behind(q.frost, RectF(0f, 0f, sw, 1080f), a) }
+        for ((q, a) in posters()) { val b = q.picture?.takeIf { wide(it) }; all += if (b != null) Behind(b, cover(b, sw, if (settled) 1f else settling(q)), a) else Behind(q.frost, RectF(0f, 0f, sw, 1080f), a) }
         if (opened > 0) (poster?.frost ?: frost)?.let { all += Behind(it, RectF(0f, 0f, sw, 1080f), opened) }
         return all.drop(maxOf(0, all.indexOfLast { it.solid >= 1 }))   // what is covered is not drawn
     }
     private fun clearPane(c: Canvas, s: Skin, sw: Float, x: Float, y: Float, w: Float, h: Float, corner: Float, bend: Float, push: Float, background: Int, line: Int) {
+        // drawn once for each picture and then only faded: bending both pictures anew in every frame was too much for slower TVs
+        if (Build.VERSION.SDK_INT >= 29 && c.isHardwareAccelerated && opened == 0f) {
+            val under = wallpaper ?: frost; val kept = panes ?: Panes().also { panes = it }
+            for (b in behind(sw, true)) { val shaded = b.picture !== under
+                kept.draw(c, listOf(b.picture, shaded, s, x, y, w, h), b.solid, width / 1920f, x, y, w, h) { n ->
+                    glass.draw(n, listOf(Behind(b.picture, b.place, 1f, b.picture)), x, y, w, h, corner, bend, push) { if (shaded) shades(n, s, sw, 1f); p.shader = null; p.style = Paint.Style.FILL; p.color = background; n.drawRect(x, y, x + w, y + h, p) }
+                    shine(n, p, x, y, w, h, corner, line)
+                }
+            }
+            return
+        }
         glass.draw(c, behind(sw).map { Behind(it.picture, it.place, it.solid, it.picture) }, x, y, w, h, corner, bend, push) { if (poster != null && opened < 1) shades(c, s, sw, 1 - opened); p.shader = null; p.style = Paint.Style.FILL; p.color = background; c.drawRect(x, y, x + w, y + h, p) }
         shine(c, p, x, y, w, h, corner, line)
     }
@@ -389,7 +409,7 @@ class Stage(context: Context) : View(context) {
         c.save(); c.translate((1920 - sw) / 2, 0f); c.clipRect(0f, 0f, sw, 1080f)
         val button = s.settingsButton; val count = if (button == null) apps.size + 1 else apps.size
         val at = if (selected < count) selected else lastApp.coerceIn(0, maxOf(count - 1, 0))   // with Settings chosen beside them, the apps stay where they were
-        val covered = s.shelf != null && poster != null && fade() >= 1 && mode != Mode.MENU && mode != Mode.PHONE   // the show hides the wallpaper
+        val covered = s.shelf != null && poster != null && (fade() >= 1 || (lastPoster != null && s.animations.background !in setOf("slide", "static"))) && mode != Mode.MENU && mode != Mode.PHONE   // the show hides the wallpaper
         moving = !covered && background(c, s, sw, dt, at, count)
         if (grow.size != count) grow = FloatArray(count) { if (it == selected) 1f else 0f }
         val an = s.animations; tick = now - tickedAt >= 65 / an.moveSpeed; if (tick) tickedAt = now

@@ -392,7 +392,7 @@ function tryOn(canvas, skins, { told = () => {}, worn = () => {}, failed = () =>
       if (down < 0 && below && !list && from < (a.layout === 'grid' ? Math.min(a.columns, n) : n) && s.decorations.some(d => d.choices && d.choices.length && (d.on || 'home') !== 'settings' && d.y < a.y)) { stage.lastApp = from; return choose(FACE, -1); }
       if (from >= n) { if (leave) choose(stage.lastApp, -1); else if (side && !list) { const to = clamp(from + side, n, n + Math.max(stage.buttons.length - 1, 0)); if (to !== from) { lastButton = to - n; choose(to, side); } } return; } if (there && edge) { stage.lastApp = from; return choose(n + Math.min(lastButton, Math.max(stage.buttons.length - 1, 0)), 1); }
     }
-    const count = n + (s.settingsButton ? 0 : 1); if (from >= count) return; let to = from; if (list ? down : side) { const d = list ? down : side; to = list && !held ? mod(from + d, count) : clamp(from + d, 0, count - 1); }
+    const count = n + (s.settingsButton ? 0 : 1); if (from >= count) return; let to = from; if (list ? down : side) { const d = list ? down : side; to = list && !held ? mod(from + d, count) : clamp(from + d, 0, count - 1); if (a.layout === 'grid' && Math.floor(to / a.columns) !== Math.floor(from / a.columns)) to = from; }
     else if (a.layout === 'grid' && down) { const row = Math.floor(from / a.columns) + down; if (row >= 0 && row <= Math.floor((count - 1) / a.columns)) to = Math.min(from + down * a.columns, count - 1); } if (to !== from) choose(to, to > from ? 1 : -1);
   }
   /** True when the key means something here. */

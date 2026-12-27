@@ -362,7 +362,7 @@ class Skin private constructor(b: Block, val isDark: Boolean) {
     /** Its own control center, or a plain one in the colours of its menu. */
     val control: Control by lazy { ownControl ?: plainControl() }
     var scanlines = 0f; var static = 0; var fringe = 0f; var round = 0f; var squiggle = false; var glass = false; var smooth = false
-    var forward: String? = null; var back: String? = null; var open: String? = null
+    var forward: String? = null; var back: String? = null; var open: String? = null; var close: String? = null
 
     init {
         b.needed("background") { g ->
@@ -375,7 +375,7 @@ class Skin private constructor(b: Block, val isDark: Boolean) {
         }
         if (decorations.any { it.choices.isNotEmpty() } && settingsButton?.choices.orEmpty().isNotEmpty()) throw SkinError("only one of \"settingsButton\" and the \"decorations\" can have \"choices\"")
         if (apps.dock != null && (apps.layout != "grid" || apps.dock.open >= apps.y)) throw SkinError("\"apps.dock\" needs the grid layout, and its \"open\" has to be higher up than the \"y\" of the apps")
-        b.block("sounds") { s -> forward = s.file("forward"); back = s.file("back"); open = s.file("open") }
+        b.block("sounds") { s -> forward = s.file("forward"); back = s.file("back"); open = s.file("open"); close = s.file("close") }
     }
 
     private fun plainControl(): Control {
@@ -397,7 +397,7 @@ class Skin private constructor(b: Block, val isDark: Boolean) {
     val fonts: Set<String> = b.fonts
 
     /** Every file the skin asks for. */
-    val files: List<String> get() = otherFiles + (fonts + icons.values + decorations.mapNotNull { it.image } + decorations.flatMap { it.choices } + settingsButton?.choices.orEmpty()).toList() + ownControl?.files.orEmpty() + listOfNotNull(image, forward, back, open, settingsButton?.image, *settingsButton?.buttons.orEmpty().map { it.image }.toTypedArray(), apps.overlay?.image, apps.selectedOverlay?.image, apps.dock?.restOverlay?.image, apps.dock?.restSelectedOverlay?.image, picture?.settings) + videos + (scene?.things?.map { it.image } ?: emptyList())
+    val files: List<String> get() = otherFiles + (fonts + icons.values + decorations.mapNotNull { it.image } + decorations.flatMap { it.choices } + settingsButton?.choices.orEmpty()).toList() + ownControl?.files.orEmpty() + listOfNotNull(image, forward, back, open, close, settingsButton?.image, *settingsButton?.buttons.orEmpty().map { it.image }.toTypedArray(), apps.overlay?.image, apps.selectedOverlay?.image, apps.dock?.restOverlay?.image, apps.dock?.restSelectedOverlay?.image, picture?.settings) + videos + (scene?.things?.map { it.image } ?: emptyList())
 
     companion object {
         /** Both the light and the dark skin are read, so a mistake in either is found at once. */

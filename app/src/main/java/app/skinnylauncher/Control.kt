@@ -117,7 +117,7 @@ class ControlService : AccessibilityService() {
     private fun released(key: Int) {
         val v = view ?: return; if (v.closing) return
         when (key) {
-            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_MENU -> if (page.isNotEmpty()) { val was = page; show(""); v.at = maxOf(0, v.keys.indexOfFirst { it.id == was }) } else close()
+            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_MENU -> { sounds.play("close"); if (page.isNotEmpty()) { val was = page; show(""); v.at = maxOf(0, v.keys.indexOfFirst { it.id == was }) } else close() }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A -> { sounds.play("open"); v.chosen?.press?.invoke() }
         }
     }

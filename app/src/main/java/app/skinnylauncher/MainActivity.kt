@@ -578,7 +578,7 @@ class MainActivity : Activity() {
                     when (stage.mode) { Mode.LIST -> launch(); Mode.MOVE -> back(); Mode.PHONE -> { }; else -> { if (stage.mode == Mode.MENU && page == "") cameFrom = stage.line; actions[stage.line]() } }
                 }
             }
-            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> if (!down) back()
+            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> if (!down) { if (stage.mode != Mode.LIST || stage.inShelf) sound("close"); back() }
             KeyEvent.KEYCODE_MENU -> if (!down && stage.mode == Mode.LIST && !stage.inShelf) stage.apps.getOrNull(stage.selected)?.let { options(it) }
             in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> if (stage.skin!!.apps.pages > 0) { if (!down && stage.mode == Mode.LIST) type(e.keyCode - KeyEvent.KEYCODE_0) } else if (!down && stage.mode == Mode.LIST && stage.skin!!.apps.numbers) {
                 val n = Math.floorMod(e.keyCode - KeyEvent.KEYCODE_0 - 1, 10); if (n < stage.apps.size) { stage.selected = n; launch() }

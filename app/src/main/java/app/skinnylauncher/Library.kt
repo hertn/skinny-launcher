@@ -105,7 +105,11 @@ class SkinShelf(private val context: Context) {
     fun size(id: String): Long = if (id.startsWith("own/")) File(ownTapes, id.removePrefix("own/")).length() else if (id.startsWith("my/")) File(own, id.removePrefix("my/")).listFiles()?.sumOf { it.length() } ?: 0 else 0
 
     /** Only things from the two lists above can be removed. */
-    fun remove(id: String) { if (id in mine()) File(own, id.removePrefix("my/")).deleteRecursively() else if (id in tapes()) { File(ownTapes, id.removePrefix("own/")).delete(); still(id).delete() } }
+    fun remove(id: String): Boolean = when (id) {
+        in mine() -> File(own, id.removePrefix("my/")).deleteRecursively()
+        in tapes() -> File(ownTapes, id.removePrefix("own/")).delete().also { if (it) still(id).delete() }
+        else -> false
+    }
 
     /** Only the name, for looking through the list. A skin too broken to read goes by its folder name. */
     fun name(id: String): String = try { org.json.JSONObject(open(id, "skin.json").use { it.readBytes().decodeToString() }).getString("name") }

@@ -1,9 +1,9 @@
 {
-  "name": "OS 27", "version": "1.1", "screen": "16:9", "font": "Inter-Medium.ttf",
+  "name": "OS 27", "version": "1.2", "screen": "16:9", "font": "Inter-Medium.ttf",
   "background": { "image": "wallpaper.jpg", "color": "#0b0e16" },
   "effects": { "glass": true, "smooth": true },
   "animations": { "move": "smooth", "open": "none" },
-  "sounds": { "forward": "move.wav", "back": "move.wav", "open": "open.wav" },
+  "sounds": { "forward": "move.wav", "back": "move.wav", "open": "open.wav", "close": "back.wav" },
   "clock": { "x": 1800, "y": 64, "size": 26, "color": "#ffffffc8", "align": "right" },
   "decorations": [ { "glass": true, "x": 1600, "y": 50, "width": 265, "height": 60, "hug": 22, "bend": 16, "background": "#26262878", "shine": "#ffffff20" } ],
   "apps": { "layout": "grid", "columns": 6, "x": 90, "y": 823, "width": 250, "shape": 1.6667, "gap": 48, "rowGap": 79, "corner": 30, "shine": "#ffffff26",

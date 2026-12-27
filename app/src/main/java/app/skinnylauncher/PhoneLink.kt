@@ -77,7 +77,7 @@ class PhoneLink(private val context: Context, private val shelf: SkinShelf, priv
                     } catch (e: SkinError) { say(e.message!!, true); json(JSONObject().put("error", e.message)) }
                     finally { if (!handed) { file.delete(); busy = false; if (status.startsWith("Receiving")) say("The sending was interrupted", true) } }
                 }
-                "POST /remove" -> { shelf.remove(name); added("gone", name); json(JSONObject().put("ok", true)) }
+                "POST /remove" -> { val gone = shelf.remove(name); if (gone) added("gone", name); json(JSONObject().put("ok", gone)) }
                 else -> answer("404 Not Found", "text/plain", "Not here".toByteArray())
             }
         } catch (e: IOException) { Log.i("phone", "connection ended: $e") } catch (e: IllegalArgumentException) { Log.i("phone", "bad request: $e") }

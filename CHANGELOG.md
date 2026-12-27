@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4
+
+- The Back button can have a sound of its own. OS 27 has one, from its version 1.2
+- The page for adding skins says so when a skin or video cannot be removed
+- For skin makers: `sounds` can have `close`, for the Back button
+
 ## 1.3
 
 - New skin in the skin library: OS 27, with full-screen pictures and a dock of clear glass. It needs this version

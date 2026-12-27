@@ -18,6 +18,9 @@ class SkinTest {
     @Test fun builtInSkinsAreCompleteAndTheirFilesExist() = dir.listFiles()!!.filter { it.isDirectory }.forEach { d ->
         Skin.parse(text(d.name)).files.forEach { assertTrue("${d.name}/$it", File(d, it).exists()) }
     }
+    @Test fun backCanHaveASound() {
+        val s = Skin.parse(text("village").replace("\"open\": \"open.wav\"", "\"open\": \"open.wav\", \"close\": \"shut.wav\"")); assertEquals("shut.wav", s.close); assertTrue("shut.wav" in s.files)
+    }
     @Test fun everySkinHasAControlCenter() {
         for (s in dir.listFiles()!!.filter { it.isDirectory }.map { Skin.parse(text(it.name)) } + Skin.parse(sample) + Skin.parse(arcadeText)) {
             val c = s.control; val sw = if (s.wide) 1920 else 1440; assertTrue(s.name, c.x >= 0 && c.x + c.width <= sw && c.fonts.all { it in s.files })

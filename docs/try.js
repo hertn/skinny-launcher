@@ -374,7 +374,7 @@ function tryOn(canvas, skins, { told = () => {}, worn = () => {}, failed = () =>
   function credits() { stage.title = stage.skin.name + ' credits'; stage.page = 'credits'; stage.line = 0; stage.preview = null; const all = Object.entries(stage.skin.credits); if (stage.skin.version) { if (!all.length) all.push(['Creator', 'Not named']); all.push(['Version', stage.skin.version]); } stage.lines = [...(all.length ? all : [['Creator', 'Not named']]).map(([name, value]) => ({ name, value, ok() {} })), { name: 'Back', ok: () => settings(1) }]; say(); }
   function home() { looking = at; stage.mode = 'home'; say(); }
   function open() { stage.openAt = performance.now(); play('open', .4); const s = stage, app = APPS[s.selected]; running = { app, at: s.openAt + s.openMs }; told(app.name + ' opens here'); }
-  const back = () => { if (running) { running = null; stage.openAt = 0; say(); } else if (stage.mode === 'menu' && stage.page === 'icon' && fromHome) toFace(); else if (stage.mode === 'menu') stage.page === 'settings' ? home() : settings(1); };
+  const back = () => { if (running || stage.mode === 'menu') play('close', .4); if (running) { running = null; stage.openAt = 0; say(); } else if (stage.mode === 'menu' && stage.page === 'icon' && fromHome) toFace(); else if (stage.mode === 'menu') stage.page === 'settings' ? home() : settings(1); };
   function ok() { if (running) return back(); if (stage.mode === 'menu') return stage.lines[stage.line].ok(); if (stage.selected === FACE) return facePage(true); if (stage.selected >= APPS.length) press2((stage.buttons[stage.selected - APPS.length] || {}).does); else open(); }
   /** The buttons of a row. What only a TV has is a page that says so. */
   function press2(what) {

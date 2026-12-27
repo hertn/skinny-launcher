@@ -46,7 +46,7 @@ Or over adb:
 | credits | who made what, shown in Settings under **Skin credits**: `{ "Creator": "your name", "Font": "its maker" }`. Any words you like, up to about 20 letters each side. Name everyone whose picture, font, sound or video you use |
 | **options** | the box that opens when OK is held: **x**, **y**, **width**, `corner`, `background`, `border`, `borderWidth`. Its lines look like `menu` |
 | `effects` | `scanlines` (0-10), `static` (0-16, tapes only), `fringe` (0-10, colour edges on text), `roundScreen` (0-200), `squiggle` (true: the large picture is pulled apart on each move) |
-| `sounds` | `forward`, `back`, `open`: short .wav or .ogg files. Keep `forward` and `back` under 0.1 s, soft and without echo: they play on every press, and the launcher turns them down when someone flips fast. `open` plays when an app starts and can be about a second |
+| `sounds` | `forward`, `back`, `open`: short .wav or .ogg files. Keep `forward` and `back` under 0.1 s, soft and without echo: they play on every press, and the launcher turns them down when someone flips fast. `open` plays when an app starts and can be about a second. `close` is the same for the Back button (needs Skinny Launcher 1.4) |
 
 Settings is always there: at the end of the apps, or as `settingsButton`. A skin cannot hide it.
 

@@ -65,7 +65,7 @@ You need Android 8.0 or later.
    adb connect <tv-ip>:<port>
    adb install -r Skinny-Launcher-x.y.apk
    ```
-4. Open Skinny Launcher, go to its Settings and choose **Use as home screen**.
+4. Open Skinny Launcher, go to its Settings and choose **Use as home screen**. If it is not among your apps, open it from the TV's Settings > Apps > Skinny Launcher > Open.
 
 Some TVs do not let you change the home screen. Skinny Launcher still works there as a normal app.
 

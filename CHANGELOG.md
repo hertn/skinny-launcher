@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2
+
+- Skinny Launcher also shows up in the apps list of Android boxes with a phone-style home screen
+
 ## 1.4.1
 
 - OS 27 and other skins with clear glass move much more smoothly on slower TVs: about 60 pictures a second instead of 40 on a Philips from 2019
